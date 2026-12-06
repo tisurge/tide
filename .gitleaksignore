@@ -1,0 +1,7 @@
+# Exact historical redaction-test fixtures: deliberately invalid example credentials.
+# No file-wide or rule-wide exclusions; new findings still fail the scan.
+e7f287feae90024db9e64c1663add6f5e9d2eb67:test_review.py:aws-access-token:146
+e7f287feae90024db9e64c1663add6f5e9d2eb67:test_review.py:curl-auth-header:143
+e7f287feae90024db9e64c1663add6f5e9d2eb67:test_review.py:generic-api-key:147
+e7f287feae90024db9e64c1663add6f5e9d2eb67:test_review.py:generic-api-key:150
+e7f287feae90024db9e64c1663add6f5e9d2eb67:test_review.py:generic-api-key:29

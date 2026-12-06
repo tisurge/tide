@@ -1,0 +1,58 @@
+[
+  {
+    "id": "rock-label",
+    "title": "Reading volcanic rocks",
+    "text": "The shape and texture of a volcanic rock can reveal where and how it erupted. Scientists use these clues to reconstruct eruptions.",
+    "eligible": false,
+    "reason": "只声称纹理有用，没有说明哪种纹理对应什么过程"
+  },
+  {
+    "id": "rock-detail",
+    "title": "Reading volcanic rocks",
+    "text": "When lava enters cold water, its outer surface cools rapidly into a crust while molten lava continues pushing from inside. Successive lobes form rounded pillow shapes, leaving evidence of underwater eruption.",
+    "eligible": true,
+    "reason": "纹理与形成过程具体对应"
+  },
+  {
+    "id": "shop-label",
+    "title": "Why some shops attract more customers",
+    "text": "The entrance and layout of a shop affect whether people feel comfortable entering. Good design reduces friction and makes the experience welcoming.",
+    "eligible": false,
+    "reason": "重复设计影响体验，未提供具体观察或解释"
+  },
+  {
+    "id": "shop-detail",
+    "title": "Why some shops attract more customers",
+    "text": "A price list visible from the street lets passersby check whether they can afford a meal before speaking to anyone. Hiding prices until a customer asks adds a social commitment: they may have to refuse an offer face to face.",
+    "eligible": true,
+    "reason": "具体设计通过社交成本影响进店决策"
+  },
+  {
+    "id": "craft-label",
+    "title": "A painter learns from ordinary life",
+    "text": "The painter believed that everyday experiences can nourish art, even when people do not know at the time how those experiences will affect later work.",
+    "eligible": false,
+    "reason": "泛泛格言，没有创作过程或作品细节"
+  },
+  {
+    "id": "craft-detail",
+    "title": "A painter turns scraps into a city",
+    "text": "The painter glued used bus tickets into a picture of a city. Their printed numbers remained visible as windows, so the scraps preserved traces of actual journeys while forming an imagined street.",
+    "eligible": true,
+    "reason": "具体创作细节自身有理解价值，不要求实用"
+  },
+  {
+    "id": "animal-detail",
+    "title": "A nest built from a borrowed shell",
+    "text": "The crab carries a discarded shell as a movable shelter. As its body grows, it must find a larger shell; a shelter that cannot grow turns growth into a repeated housing search.",
+    "eligible": true,
+    "reason": "简单具体也有收获，不能以不高深为由拒绝"
+  },
+  {
+    "id": "research-label",
+    "title": "A study links sleep and memory",
+    "text": "A new study found a relationship between sleep and memory. Researchers say the finding could improve our understanding of learning and inform future work.",
+    "eligible": false,
+    "reason": "只命名关系且空泛展望，没有发现内容"
+  }
+]

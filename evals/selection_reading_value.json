@@ -1,0 +1,90 @@
+[
+  {
+    "id": "authored-reading-shelves-thin",
+    "title": "Two workshop shelves",
+    "text": "A workshop separates materials onto two shelves. The shelves are different and both are important. Nothing here identifies the materials or explains the separation.",
+    "eligible": false,
+    "reason": "A named distinction without an explanation.",
+    "synthetic": true
+  },
+  {
+    "id": "authored-reading-paint-rumor",
+    "title": "A bicycle color claim",
+    "text": "One fictional rider says a blue bicycle lasts longer because the paint calms its metal. The post supplies no comparison or material evidence.",
+    "eligible": false,
+    "reason": "An unsupported causal story.",
+    "synthetic": true
+  },
+  {
+    "id": "authored-reading-filter-thin",
+    "title": "A paper filter changes coffee",
+    "text": "A thicker filter is said to change the taste of a drink. The note does not say what changes, why it changes or how the comparison was made.",
+    "eligible": false,
+    "reason": "The relationship is named but not developed.",
+    "synthetic": true
+  },
+  {
+    "id": "authored-reading-roof-label",
+    "title": "A cooler workshop",
+    "text": "The workshop roof is designed to improve comfort. Its thoughtful construction creates a better experience and helps the people working below it.",
+    "eligible": false,
+    "reason": "Promotional claims without a mechanism.",
+    "synthetic": true
+  },
+  {
+    "id": "authored-reading-roof-detail",
+    "title": "An air gap beneath a roof",
+    "text": "An outer sheet shades a workshop ceiling. An open gap lets air carry away some heat from the sheet before it reaches the ceiling. Sealing the gap removes that ventilation route, so two layers alone do not guarantee the same result.",
+    "eligible": true,
+    "reason": "A specific mechanism and contrasting condition.",
+    "synthetic": true
+  },
+  {
+    "id": "authored-reading-queue-label",
+    "title": "A more welcoming repair counter",
+    "text": "A fictional repair shop redesigned its counter to improve the customer experience. Good layout creates confidence and encourages people to approach.",
+    "eligible": false,
+    "reason": "Repeats the claimed benefit instead of explaining it.",
+    "synthetic": true
+  },
+  {
+    "id": "authored-reading-queue-detail",
+    "title": "Two queues at a repair counter",
+    "text": "An invented repair shop gives quick collections a separate queue from new fault reports. A customer collecting a finished item no longer waits behind a long diagnosis. The change reduces interference between tasks, but requires staff to notice both queues.",
+    "eligible": true,
+    "reason": "Connects a concrete layout to behavior and a tradeoff.",
+    "synthetic": true
+  },
+  {
+    "id": "authored-reading-story-label",
+    "title": "Writing from everyday life",
+    "text": "A fictional author encourages writers to observe ordinary places closely. Everyday life is full of stories, and attention can turn common moments into art.",
+    "eligible": false,
+    "reason": "General encouragement without a specific artistic insight.",
+    "synthetic": true
+  },
+  {
+    "id": "authored-reading-story-detail",
+    "title": "Two narrators in the same market",
+    "text": "An authored exercise holds a market scene fixed but gives it two narrators. A visitor looking for tickets notices lines; a toolmaker notices repairs. The different details reveal what each narrator believes is happening without adding a direct explanation of their personalities.",
+    "eligible": true,
+    "reason": "Specific craft choices have explanatory value.",
+    "synthetic": true
+  },
+  {
+    "id": "authored-reading-puppet-detail",
+    "title": "A puppet head returns to rest",
+    "text": "A fictional puppet head has a weight below its pivot. Tilting the head raises the weight, so gravity pulls it back when the string is released. Moving the weight closer to the pivot reduces that restoring effect.",
+    "eligible": true,
+    "reason": "An accessible explanation can be valuable without technical complexity.",
+    "synthetic": true
+  },
+  {
+    "id": "authored-reading-study-label",
+    "title": "A study about attention",
+    "text": "A fictional study announces a link between background sound and concentration. The announcement calls the result promising but gives no comparison, measurement or account of what participants did.",
+    "eligible": false,
+    "reason": "A research label without an actual finding.",
+    "synthetic": true
+  }
+]

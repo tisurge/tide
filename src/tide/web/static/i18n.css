@@ -1,0 +1,5 @@
+.tide-language-bar{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:10px 24px;font:13px system-ui;color:inherit;background:inherit;position:relative;z-index:10}.tide-language-bar select{font:inherit;border:1px solid #9996;border-radius:6px;padding:4px 8px;background:inherit;color:inherit}.tide-language-bar small{opacity:.65}html[lang=en] .setup-dialog{line-height:1.5}
+
+.tide-language-bar{gap:8px;padding:0;font-size:14px!important;flex-shrink:0}
+.tide-language-bar label{margin:0;white-space:nowrap}.tide-language-bar select{font:inherit!important;min-height:38px;padding:7px 10px!important;border-radius:9px;width:auto;margin:0}
+.tide-language-bar small:empty{display:none}.topbar .tide-language-bar{order:2}.topbar .source-manager-button{order:3}

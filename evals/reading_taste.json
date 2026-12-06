@@ -1,0 +1,56 @@
+[
+  {
+    "id": "control-1",
+    "title": "More workers made the migration slower despite idle CPUs",
+    "text": "Industrial control fixture: during a storage migration, increasing parallel workers from 32 to 128 quadrupled lock waits and doubled p99 latency despite idle CPUs. The team bounded concurrent writes per shard and admitted reads independently. Throughput stayed within 3% of peak while p99 fell 43%, at the expense of slower backlog drain after bursts.",
+    "url": "https://example.org/control/1",
+    "evidenceType": "page-excerpt",
+    "expect": "keep",
+    "source": "Authored regression fixture"
+  },
+  {
+    "id": "control-2",
+    "title": "A faster rollout made recovery harder",
+    "text": "Industrial control fixture: a factory tried updating all production lines at once. Deployment was faster, but engineers lost the unchanged reference used to separate software faults from variation in raw materials. Keeping a reference line on the old release for one shift prevented two unnecessary rollbacks. Maintaining dual versions made the transition more expensive.",
+    "url": "https://example.org/control/2",
+    "evidenceType": "page-excerpt",
+    "expect": "keep",
+    "source": "Authored regression fixture"
+  },
+  {
+    "id": "control-3",
+    "title": "A map can be accurate but difficult to navigate",
+    "text": "Explanatory control fixture: an exhibit study compared geographically accurate maps with topologically simplified maps. Visitors relied on station order and transfer points, and made fewer route errors on the simplified map. Walking-time estimates were worse. Designers therefore retained a separate distance layer, rather than treating accuracy as a single property.",
+    "url": "https://example.org/control/3",
+    "evidenceType": "page-excerpt",
+    "expect": "keep",
+    "source": "Authored regression fixture"
+  },
+  {
+    "id": "routine-parser",
+    "title": "Rendering progressive interface blocks",
+    "url": "https://example.org/parser",
+    "evidenceType": "page-excerpt",
+    "text": "A renderer receives interface descriptions in chunks. Text can appear as it arrives. An incomplete component block stays in a buffer until all required fields have arrived and the block parses successfully. Then the renderer maps the description to a native component. Large blocks take longer to become complete. This avoids showing malformed controls.",
+    "expect": "drop",
+    "source": "Authored regression fixture"
+  },
+  {
+    "id": "routine-authorization",
+    "title": "Permission checks for generated actions",
+    "url": "https://example.org/permissions",
+    "evidenceType": "page-excerpt",
+    "text": "The application only renders component types on an allowlist. A rendered button does not automatically grant access to a business action. When the user clicks a generated delete button, the server checks the user permission before deleting the resource. The same permission check applies to manually written buttons.",
+    "expect": "drop",
+    "source": "Authored regression fixture"
+  },
+  {
+    "id": "routine-declarative-architecture",
+    "title": "Sending descriptions instead of page code",
+    "source": "Authored regression fixture",
+    "url": "https://example.org/declarative",
+    "evidenceType": "page-excerpt",
+    "text": "An assistant emits component names and parameters rather than page code. A generic renderer turns the descriptions into registered interface components. The assistant can combine existing components without a frontend release for each combination. User interactions return as events. The frontend must register allowed component types in advance, limiting flexibility compared with executable code.",
+    "expect": "drop"
+  }
+]

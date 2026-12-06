@@ -1,0 +1,4 @@
+interface:
+  display_name: "Tide"
+  short_description: "Discover sourced ideas and hands-on projects for AI"
+  default_prompt: "Use $tide to find five worthwhile topics, hands-on build projects, or unfinished things I can continue from my sessions."

@@ -1,0 +1,11 @@
+Tide's source code, documentation, authored synthetic fixtures and bundled public
+vocabulary are distributed under LICENSE (MIT).
+
+Evaluation fixtures contain authored synthetic excerpts, not copied articles or
+user conversations. The two legacy-named fixture files were rewritten with new
+case identifiers; they no longer reproduce their historical source material or
+support comparisons with reports produced from the old inputs.
+
+External URLs, publisher names and third-party material fetched at runtime retain
+their original rights. The project license does not relicense that material.
+No original user sessions or local generated caches belong in distributions.

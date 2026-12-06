@@ -1,0 +1,41 @@
+include tests/*.py
+exclude sitecustomize.py
+include cli.py
+include skill_cli.py
+include install.sh install.ps1
+include scripts/install_skill.py
+include skills/tide/SKILL.md
+include skills/tide/agents/openai.yaml
+include skills/tide/scripts/tide.py
+include skills/tide/references/commands.md
+include skills/tide/references/workflows.md
+prune .local
+prune .playwright-cli
+prune build
+prune dist
+
+recursive-include src/tide *.py *.json *.html *.css *.js
+
+include LICENSE
+include NOTICE
+include README.en.md
+include SECURITY.md
+include CONTRIBUTING.md
+include CHANGELOG.md
+
+include AGENTS.md
+include requirements-dev.txt
+include .gitignore
+include docs/architecture.md docs/compatibility.md docs/release-validation.md docs/internationalization.md
+include docs/installation.md docs/trae-validation.md
+include docs/agent-memory.md
+include scripts/test.py scripts/check_architecture.py scripts/check_javascript.py
+include scripts/release_check.py scripts/validate_release_journey.py scripts/release_bundle.py scripts/benchmark_ledger.py
+include scripts/registry_skill.py
+include scripts/try_sample.py scripts/check_repository_language.py
+include evals/README.md evals/run_cards.py evals/replay.py evals/run_selection.py evals/run_journeys.py
+include evals/run_source_selection.py evals/run_search_selection.py evals/source_topic_holdout.json
+include evals/source_taste_holdout.json evals/reading_taste.json evals/release_holdout.json evals/selection_cases.json evals/selection_holdout.json evals/selection_specificity.json
+include .gitleaksignore
+
+include docs/recommendation-quality.md

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101114">
+  <title>tide · 推荐</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23101114'/%3E%3Crect x='10' y='10' width='44' height='44' rx='4' fill='none' stroke='%2339c6c2' stroke-width='3'/%3E%3Ctext x='32' y='42' text-anchor='middle' font-size='28' font-family='ui-monospace,monospace' fill='%2339c6c2'%3E≈%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="aggregation.css">
+  <link rel="stylesheet" href="sessions.css">
+  <link rel="stylesheet" href="inspirations.css">
+  <link rel="stylesheet" href="setup.css">
+  <script defer src="feed-data.js"></script>
+  <script defer src="app.js"></script>
+  <script defer src="sessions.js"></script>
+  <script defer src="inspirations.js"></script>
+  <script defer src="ui.js"></script>
+  <script defer src="setup.js"></script>
+  <link rel="stylesheet" href="i18n.css"><script src="i18n.js" defer></script><link rel="stylesheet" href="/disclosure.css">
+  <link rel="stylesheet" href="carbon-rack.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="#" aria-label="Tide 首页"><span class="brand-symbol">✳</span><span>tide</span></a>
+    <nav class="primary-nav" aria-label="主导航">
+      <button class="nav-item active" data-view="discover"><span data-icon="compass"></span>发现<span class="nav-dot"></span></button>
+      <button class="nav-item" data-view="saved"><span data-icon="bookmark"></span>灵感收藏<span class="nav-count" id="saved-count">0</span></button>
+      <a class="nav-item" href="/dashboard"><span data-icon="sliders"></span>控制面板</a>
+    </nav>
+  </aside>
+  <div class="workspace">
+    <header class="topbar">
+      <div class="breadcrumb">你的私人灵感漫游 <span> / </span><b id="breadcrumb-current">发现</b></div>
+      <label class="search-box"><span data-icon="search"></span><input id="search" type="search" placeholder="搜一个你感兴趣的问题" aria-label="搜索话题"><kbd>⌘ K</kbd></label>
+      <button id="manage-sources" class="source-manager-button"><span data-icon="sliders"></span>控制面板</button>
+    </header>
+    <main>
+      <section class="intro">
+        <div><h1 id="page-title">灵感推荐</h1></div>
+      </section>
+      <section id="interest-mixer" class="interest-mixer" aria-label="兴趣调音台" hidden></section>
+      <section id="view-panel" class="view-panel" aria-label="当前内容说明"></section>
+      <section id="feed" class="feed" aria-label="推荐话题"></section>
+      <div id="empty-state" class="empty-state" hidden><span>✳</span><h2>暂无推荐</h2><p>点击下方按钮生成推荐。</p><button id="reset-feed">回到发现</button></div>
+    </main>
+  </div>
+  <dialog id="info-dialog" class="info-dialog" aria-labelledby="info-title"><button class="dialog-close" id="close-info" aria-label="关闭"><span data-icon="close"></span></button><div id="info-content"></div></dialog>
+  <div id="toast" class="toast" role="status"></div>
+</body>
+</html>

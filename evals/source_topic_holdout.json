@@ -1,0 +1,38 @@
+[
+  {
+    "title":"How a generation architecture evolved across four releases",
+    "url":"https://example.org/topic-holdout/evolution",
+    "text":"Authored retrospective fixture: four generations of a synthesis system retain a planner and a renderer. The first passes discrete tokens, the second makes tokens available incrementally, the third adds training tasks, and the fourth passes continuous hidden states. The authors organize this evolution by representation, ownership, availability and gradient reach, and argue that bottlenecks migrate as interfaces change. The excerpt supplies no comparison, observed failure, consequence or explanation of why one particular choice changed an outcome.",
+    "evidenceType":"page-excerpt","expect":"drop"
+  },
+  {
+    "title":"A new benchmark catalogs interactive-system challenges",
+    "url":"https://example.org/topic-holdout/benchmark",
+    "text":"Authored benchmark fixture: researchers evaluate thirteen interactive generation systems using thirty-two dimensions. One track measures output stability over time and another measures response to user input. The analysis reports temporal drift during long generation and responsiveness bottlenecks during interaction. The abstract promises a comprehensive failure analysis but gives no example, affected conditions, comparison, explanation or magnitude beyond naming these two familiar difficulties.",
+    "evidenceType":"page-excerpt","expect":"drop"
+  },
+  {
+    "title":"A local deployment option for regulated teams",
+    "url":"https://example.org/topic-holdout/deployment",
+    "text":"Authored product-guide fixture: a team whose screenshots cannot leave its network can deploy an open-weight UI agent locally. Local deployment replaces a hosted API bill with GPU provisioning and maintenance costs. The model repository has not received an update for several months, so users should evaluate it as a released model instead of expecting frequent updates. The guide gives no deployment experience, measured outcome, unexpected constraint or consequential discovery beyond those ordinary product properties.",
+    "evidenceType":"page-excerpt","expect":"drop"
+  },
+  {
+    "title":"A teardown reveals a new interface streaming protocol",
+    "url":"https://example.org/topic-holdout/teardown",
+    "text":"Authored teardown fixture: an investigator captures traffic from a newly shipped interactive assistant. Instead of appending tokens directly to a rendered page, the server sends patches to a structured message. Each patch updates both the partial description and a compiled component tree. One 6,400-character response arrives in 84 updates over nineteen seconds. A sandboxed worker hosts a small UI reconciler, so dragging a slider updates a local price without making a new model call. The investigator reconstructs the protocol and provides a component diagram.",
+    "evidenceType":"page-excerpt","expect":"drop"
+  },
+  {
+    "title":"An early map combined several existing chart traditions",
+    "url":"https://example.org/topic-holdout/map",
+    "text":"Authored historical-summary fixture: an early modern cartographer assembled a map from older regional charts and newer charts brought by sailors. Comparing the finished map with contemporary maps reveals that several geographic details already circulated in those chart traditions. The map therefore illustrates that geographic knowledge moved between maritime communities and that mapmakers drew on more than one source.",
+    "evidenceType":"page-excerpt","expect":"drop"
+  },
+  {
+    "title":"Retrying less restored a service during an outage",
+    "url":"https://example.org/topic-holdout/incident",
+    "text":"Authored industrial incident fixture: a storage service began timing out after one rack slowed down. Operators initially raised client retries, but each original request then occupied several queued slots and healthy racks also stopped responding. Traces showed that retries outnumbered original requests eleven to one. The team imposed a shared retry budget and shed already-expired requests; successful work recovered while the slow rack was still offline. Their later failure injection reproduced the collapse only when each client had an independent retry allowance. The lesson was that individually modest retry policies can amplify one partial failure into a service-wide overload.",
+    "evidenceType":"page-excerpt","expect":"keep"
+  }
+]

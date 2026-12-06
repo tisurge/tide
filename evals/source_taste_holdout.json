@@ -1,0 +1,42 @@
+[
+  {
+    "id":"music-tuning-puzzle",
+    "title":"Why a piano cannot make every interval perfectly pure",
+    "text":"Explanatory fixture: a pure fifth has frequency ratio 3:2, while an octave doubles frequency. Stacking twelve pure fifths does not land exactly on the pitch reached by seven octaves: (3/2)^12 is slightly greater than 2^7. Tuning therefore cannot simultaneously close that cycle and keep every fifth pure. Equal temperament spreads the discrepancy across the twelve steps, permitting music to change keys without preserving every simple frequency ratio. The mismatch is a mathematical constraint, not evidence that the piano tuner was careless.",
+    "url":"https://example.org/taste-holdout/tuning",
+    "source":"Authored explanatory fixture",
+    "evidenceType":"page-excerpt","expect":"keep"
+  },
+  {
+    "id":"museum-revealing-choice",
+    "title":"A restoration removed the marks that explained the object",
+    "text":"Authored museum scenario: a conservator cleaned dark marks from an old workers' lunch table so its original wood could be seen. Oral-history interviews then revealed that the marks outlined where successive shifts had fixed improvised tools to the table. The institution had preserved the object's material while erasing evidence of how workers adapted it. For a second table, curators retained part of the worn surface alongside a cleaned section, making both the original construction and later use legible. The display looked less uniform, but no longer presented one moment as the object's only authentic state.",
+    "url":"https://example.org/taste-holdout/museum",
+    "source":"Authored narrative fixture",
+    "evidenceType":"page-excerpt","expect":"keep"
+  },
+  {
+    "id":"astronomy-day-puzzle",
+    "title":"A planet can rotate more slowly than it circles the Sun without having a longer solar day",
+    "text":"Explanatory fixture: Venus takes about 243 Earth days to rotate relative to distant stars and about 225 to orbit the Sun. Those figures do not mean sunrise repeats every 243 days. Venus rotates opposite its orbital direction, so rotation and orbital motion together bring the Sun back to the same direction in about 117 Earth days. A rotation period and a sunrise-to-sunrise day measure different motions. Calling a Venusian day longer than its year is only correct when day means the sidereal rotation period, not its solar day.",
+    "url":"https://example.org/taste-holdout/venus",
+    "source":"Authored explanatory fixture",
+    "evidenceType":"page-excerpt","expect":"keep"
+  },
+  {
+    "id":"ordinary-debugging",
+    "title":"A missing setting makes a worker read the default database",
+    "text":"A command starts a worker process and passes it a configuration directory. If the directory is not passed, the worker uses its default configuration and reads a different database. Passing the same configuration directory to both processes makes them read the same database. The directory must exist and the process must have access to it.",
+    "url":"https://example.org/taste-holdout/debugging",
+    "source":"Authored regression fixture",
+    "evidenceType":"page-excerpt","expect":"drop"
+  },
+  {
+    "id":"ordinary-release",
+    "title":"An exciting new cultural experience",
+    "text":"A new exhibition is opening. It offers an exciting cultural experience with many works and a thoughtful design. Visitors can book tickets online. More information will be announced soon.",
+    "url":"https://example.org/taste-holdout/exhibition",
+    "source":"Authored regression fixture",
+    "evidenceType":"page-excerpt","expect":"drop"
+  }
+]

@@ -1,0 +1,4 @@
+# Build/test tools only; Tide's runtime has no third-party dependencies.
+setuptools>=77
+wheel>=0.45
+build>=1.2

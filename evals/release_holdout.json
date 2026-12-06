@@ -1,0 +1,90 @@
+[
+  {
+    "id": "holdout-leaf",
+    "title": "Why leaf pores affect water loss",
+    "text": "A leaf exchanges gases through small pores called stomata. Water vapour also escapes through these pores. Guard cells change the opening: when water becomes scarce, closing the pores can reduce water loss, while also restricting carbon dioxide entry. The tradeoff helps explain why reducing evaporation can also limit photosynthesis.",
+    "url": "https://example.org/tide-authored-fixtures/leaf",
+    "source": "Tide authored synthetic fixture",
+    "evidenceType": "agent-excerpt",
+    "expect": "keep",
+    "reason": "Concrete mechanism and tradeoff.",
+    "language": "en"
+  },
+  {
+    "id": "holdout-music",
+    "title": "Standing waves in a string",
+    "text": "A string fixed at both ends supports standing waves whose nodes occur at the ends. The simplest mode has one half-wavelength along the string. Shortening the vibrating length raises its frequency when tension and mass per unit length remain the same. Changing tension is another way to change pitch; length alone is not the complete explanation.",
+    "url": "https://example.org/tide-authored-fixtures/music",
+    "source": "Tide authored synthetic fixture",
+    "evidenceType": "agent-excerpt",
+    "expect": "keep",
+    "reason": "An accessible non-software explanation.",
+    "language": "en"
+  },
+  {
+    "id": "holdout-archive",
+    "title": "Humidity and paper storage",
+    "text": "Paper absorbs moisture from surrounding air. Repeated changes in relative humidity can make sheets expand and contract, stressing bindings and attached layers. A stable storage environment reduces these cycles. Stability is not a promise that every paper object needs the same humidity: adhesives, pigments and existing damage can change conservation decisions.",
+    "url": "https://example.org/tide-authored-fixtures/archive",
+    "source": "Tide authored synthetic fixture",
+    "evidenceType": "agent-excerpt",
+    "expect": "keep",
+    "reason": "Specialist practice with a mechanism and limitations.",
+    "language": "en"
+  },
+  {
+    "id": "holdout-cooking",
+    "title": "Why a lid changes evaporation",
+    "text": "In an open pan, water vapour can move into the surrounding air. A lid limits that exchange and allows some vapour to condense on its cooler surface and return to the pan. This can slow net water loss. It does not mean that an ordinary loose lid stops evaporation or makes the pan a sealed pressure vessel.",
+    "url": "https://example.org/tide-authored-fixtures/cooking",
+    "source": "Tide authored synthetic fixture",
+    "evidenceType": "agent-excerpt",
+    "expect": "keep",
+    "reason": "Everyday mechanism without inflated claims.",
+    "language": "en"
+  },
+  {
+    "id": "holdout-release",
+    "title": "A new release is available",
+    "text": "Version 2.4 is now available. The release includes improvements and several bug fixes. Download it from the release page. Further details will be shared later.",
+    "url": "https://example.org/tide-authored-fixtures/release",
+    "source": "Tide authored synthetic fixture",
+    "evidenceType": "agent-excerpt",
+    "expect": "drop",
+    "reason": "Bare release notice without substantive explanation.",
+    "language": "en"
+  },
+  {
+    "id": "holdout-thin",
+    "title": "Art has an impact",
+    "text": "Art has an impact on society. Many people have discussed this connection. It can be important in many contexts, and there are different opinions. This article introduces the relationship.",
+    "url": "https://example.org/tide-authored-fixtures/thin",
+    "source": "Tide authored synthetic fixture",
+    "evidenceType": "agent-excerpt",
+    "expect": "drop",
+    "reason": "No concrete explanation or evidence.",
+    "language": "en"
+  },
+  {
+    "id": "holdout-zh-ceramic",
+    "title": "陶器里的孔隙与吸水",
+    "text": "未上釉的陶器可能保留彼此连通的孔隙。水接触表面后，可以沿着这些细小通道进入器壁。烧制温度、原料和烧结程度会改变孔隙结构，所以不能只凭颜色判断吸水率。上釉能够减少部分表面通道，但裂纹和未上釉部位仍会影响实际表现。",
+    "url": "https://example.org/tide-authored-fixtures/zh-ceramic",
+    "source": "Tide authored synthetic fixture",
+    "evidenceType": "agent-excerpt",
+    "expect": "keep",
+    "reason": "Chinese material with specific explanation and boundary.",
+    "language": "zh-CN"
+  },
+  {
+    "id": "holdout-zh-notice",
+    "title": "展览即将开放",
+    "text": "本次展览将在下周开放，欢迎大家参观。现场将有丰富的内容和精彩的活动。更多安排将在后续公告中公布，敬请期待。",
+    "url": "https://example.org/tide-authored-fixtures/zh-notice",
+    "source": "Tide authored synthetic fixture",
+    "evidenceType": "agent-excerpt",
+    "expect": "drop",
+    "reason": "Chinese promotional notice.",
+    "language": "zh-CN"
+  }
+]

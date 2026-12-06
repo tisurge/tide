@@ -1,0 +1,26 @@
+# Local conversations, recommendations, settings and browser state
+.local/
+.agents/
+.trae/
+skills-lock.json
+.playwright-cli/
+.env
+.env.*
+!.env.example
+
+# Python environments and generated artifacts
+.venv*/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Prototype screenshots and machine-local files
+/*.png
+.DS_Store
+*.log

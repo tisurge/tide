@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tide · 控制台风格样例</title>
+<style>
+  :root {
+    --font-ui: "IBM Plex Sans", "Source Han Sans SC", "PingFang SC", "Segoe UI", sans-serif;
+    --font-mono: "IBM Plex Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: var(--font-ui);
+    background: #111;
+    color: #ddd;
+  }
+  button, input, select, textarea { font: inherit; }
+  button { cursor: pointer; }
+  [hidden] { display: none !important; }
+
+  /* —— picker bar —— */
+  .picker {
+    position: sticky; top: 0; z-index: 40;
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    padding: 12px 18px;
+    background: #0a0a0a;
+    border-bottom: 1px solid #2a2a2a;
+  }
+  .picker strong { letter-spacing: .04em; margin-right: 8px; }
+  .picker .hint { color: #888; font-size: 12px; margin-left: auto; }
+  .picker button {
+    border: 1px solid #444; background: #1a1a1a; color: #ccc;
+    padding: 8px 12px; border-radius: 0; font-size: 13px;
+  }
+  .picker button[aria-pressed="true"] {
+    background: #e8e8e8; color: #111; border-color: #e8e8e8; font-weight: 650;
+  }
+
+  /* —— shell —— */
+  .shell {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    min-height: calc(100vh - 53px);
+  }
+  .rail {
+    padding: 28px 18px 20px;
+    display: flex; flex-direction: column; gap: 8px;
+    border-right: 1px solid var(--line);
+    background: var(--rail);
+    color: var(--rail-ink);
+  }
+  .brand {
+    display: flex; align-items: baseline; gap: 10px;
+    font-size: 28px; font-weight: 700; letter-spacing: -.04em;
+    margin-bottom: 28px; color: var(--brand);
+  }
+  .brand small {
+    font-size: 10px; letter-spacing: .18em; text-transform: uppercase;
+    color: var(--muted); font-weight: 500;
+  }
+  .rail nav { display: grid; gap: 4px; }
+  .rail nav button {
+    text-align: left; border: 1px solid transparent; background: transparent;
+    color: inherit; padding: 11px 12px; display: flex; gap: 10px; align-items: center;
+  }
+  .rail nav button span { width: 18px; text-align: center; opacity: .75; font-family: var(--font-mono); }
+  .rail nav button.active {
+    background: var(--nav-active-bg);
+    color: var(--nav-active-ink);
+    border-color: var(--nav-active-line);
+  }
+  .rail-foot {
+    margin-top: auto; font-size: 11px; color: var(--muted);
+    border-top: 1px solid var(--line); padding-top: 16px; line-height: 1.6;
+  }
+
+  .stage { padding: 28px 32px 48px; background: var(--bg); color: var(--ink); min-width: 0; }
+  .top {
+    display: flex; justify-content: space-between; align-items: flex-end; gap: 16px;
+    margin-bottom: 22px; padding-bottom: 16px; border-bottom: 1px solid var(--line);
+  }
+  .top h1 { margin: 0; font-size: 28px; letter-spacing: -.03em; font-weight: 650; }
+  .top p { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    border: 1px solid var(--line); padding: 8px 12px; font-size: 12px;
+    background: var(--panel); color: var(--muted); white-space: nowrap;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 25%, transparent); }
+
+  .metrics {
+    display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 0;
+    border: 1px solid var(--line); background: var(--panel); margin-bottom: 18px;
+  }
+  .metric { padding: 16px 18px; border-right: 1px solid var(--line); }
+  .metric:last-child { border-right: 0; }
+  .metric span { display: block; font-size: 11px; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
+  .metric strong {
+    display: block; margin-top: 8px; font-size: 30px; font-weight: 600;
+    font-variant-numeric: tabular-nums; letter-spacing: -.03em; font-family: var(--font-mono);
+  }
+  .metric small { color: var(--muted); font-size: 11px; }
+
+  .workbench {
+    display: grid; grid-template-columns: 240px minmax(0,1fr); min-height: 420px;
+    border: 1px solid var(--line); background: var(--panel); margin-bottom: 18px;
+  }
+  .datasets { border-right: 1px solid var(--line); background: var(--panel-2); padding: 14px 10px; }
+  .datasets h3, .inspector h3 {
+    margin: 0 0 12px; padding: 0 8px; font-size: 12px; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--muted); font-weight: 600;
+  }
+  .ds {
+    width: 100%; text-align: left; border: 1px solid transparent; background: transparent;
+    color: inherit; padding: 10px 10px; margin-bottom: 4px;
+  }
+  .ds strong { display: block; font-size: 13px; font-weight: 600; }
+  .ds small { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; font-family: var(--font-mono); }
+  .ds.active {
+    background: var(--select-bg); border-color: var(--select-line); color: var(--select-ink);
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+
+  .inspector { padding: 16px 18px; min-width: 0; }
+  .inspector-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; margin-bottom: 12px; }
+  .inspector-head h2 { margin: 0; font-size: 18px; }
+  .inspector-head code { font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+  .toolbar { display: flex; gap: 8px; margin-bottom: 12px; }
+  .toolbar input {
+    flex: 1; border: 1px solid var(--line); background: var(--field); color: var(--ink);
+    padding: 9px 11px; border-radius: 0;
+  }
+  .btn {
+    border: 1px solid var(--line); background: var(--btn); color: var(--ink);
+    padding: 9px 14px; border-radius: 0;
+  }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 650; }
+  .btn.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, var(--line)); }
+
+  table.grid { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.grid th, table.grid td {
+    border-bottom: 1px solid var(--line); padding: 11px 10px; text-align: left; vertical-align: top;
+  }
+  table.grid th {
+    color: var(--muted); font-weight: 500; letter-spacing: .04em; text-transform: uppercase; font-size: 10px;
+  }
+  table.grid td.mono, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  .pill {
+    display: inline-block; padding: 2px 7px; border: 1px solid var(--line);
+    font-size: 10px; letter-spacing: .04em; text-transform: uppercase;
+  }
+  .pill.run { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, var(--line)); background: color-mix(in srgb, var(--ok) 12%, transparent); }
+  .pill.fail { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, var(--line)); background: color-mix(in srgb, var(--danger) 10%, transparent); }
+  .pill.idle { color: var(--muted); }
+
+  .jobs {
+    display: grid; grid-template-columns: 1.2fr .8fr; gap: 14px;
+  }
+  .panel {
+    border: 1px solid var(--line); background: var(--panel); padding: 16px;
+  }
+  .panel h3 { margin: 0 0 12px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .lane {
+    border: 1px solid var(--line); background: var(--panel-2); padding: 12px; margin-bottom: 8px;
+  }
+  .lane.working { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+  .lane .title { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 650; }
+  .lane .meta { margin-top: 6px; font-size: 11px; color: var(--muted); font-family: var(--font-mono); }
+  .log {
+    font-family: var(--font-mono); font-size: 11px; line-height: 1.7; color: var(--muted);
+    max-height: 180px; overflow: auto; white-space: pre-wrap;
+  }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  label.field { display: grid; gap: 6px; font-size: 12px; color: var(--muted); }
+  label.field input, label.field select, label.field textarea {
+    border: 1px solid var(--line); background: var(--field); color: var(--ink);
+    padding: 9px 10px; border-radius: 0; width: 100%;
+  }
+
+  .note {
+    margin-top: 18px; padding: 12px 14px; border-left: 3px solid var(--accent);
+    background: var(--panel-2); color: var(--muted); font-size: 12px; line-height: 1.7;
+  }
+
+  /* ========== STYLE A: Industrial Ops ========== */
+  body.style-a {
+    --bg: #1a1f24; --rail: #14181c; --rail-ink: #c5ccd3; --brand: #f2f4f6;
+    --panel: #232a32; --panel-2: #1e242b; --field: #181d23;
+    --ink: #e6ebf0; --muted: #8b95a1; --line: #343c46;
+    --accent: #3d8b7a; --accent-ink: #04110e; --ok: #5db992; --danger: #d27a68;
+    --nav-active-bg: #2a343d; --nav-active-ink: #fff; --nav-active-line: #3d4a56;
+    --select-bg: #243038; --select-line: #35534c; --select-ink: #dff3ec;
+    --btn: #2a323b;
+  }
+  body.style-a .shell, body.style-a .btn, body.style-a .ds, body.style-a .rail nav button,
+  body.style-a .badge, body.style-a .metrics, body.style-a .workbench, body.style-a .panel, body.style-a .lane {
+    border-radius: 0;
+  }
+
+  /* ========== STYLE B: Terminal Ledger ========== */
+  body.style-b {
+    --bg: #0e1110; --rail: #0a0c0b; --rail-ink: #b7c4b8; --brand: #e7d3a4;
+    --panel: #121615; --panel-2: #0f1312; --field: #0c0f0e;
+    --ink: #d7e0d4; --muted: #7f8f80; --line: #243028;
+    --accent: #d7a35a; --accent-ink: #1a1206; --ok: #9fbfa8; --danger: #e08a6d;
+    --nav-active-bg: #1a221c; --nav-active-ink: #f0e1bf; --nav-active-line: #3a4a38;
+    --select-bg: #162019; --select-line: #4a5d3f; --select-ink: #e8f0df;
+    --btn: #18201b;
+  }
+  body.style-b, body.style-b .mono, body.style-b table.grid, body.style-b .log, body.style-b .ds small,
+  body.style-b .metric strong, body.style-b .inspector-head code {
+    font-family: var(--font-mono);
+  }
+  body.style-b .brand { font-family: var(--font-mono); letter-spacing: 0; }
+  body.style-b .top h1 { font-family: var(--font-mono); font-size: 22px; font-weight: 500; }
+  body.style-b .pill.run { color: #9fbfa8; }
+  body.style-b .log { color: #9fbfa8; }
+  body.style-b .lane.working { box-shadow: inset 0 0 0 1px #d7a35a55; }
+
+  /* ========== STYLE C: Concrete Instrument ========== */
+  body.style-c {
+    --bg: #e7e5e0; --rail: #f2f0ea; --rail-ink: #1c1c1c; --brand: #111;
+    --panel: #f7f5f0; --panel-2: #efece5; --field: #fff;
+    --ink: #1c1c1c; --muted: #5c5c5c; --line: #1c1c1c;
+    --accent: #1c1c1c; --accent-ink: #f7f5f0; --ok: #4f6b3d; --danger: #b42318;
+    --nav-active-bg: #1c1c1c; --nav-active-ink: #f7f5f0; --nav-active-line: #1c1c1c;
+    --select-bg: #fff; --select-line: #1c1c1c; --select-ink: #111;
+    --btn: #fff;
+  }
+  body.style-c .picker { background: #111; }
+  body.style-c .metrics, body.style-c .workbench, body.style-c .panel, body.style-c .badge,
+  body.style-c .lane, body.style-c .btn, body.style-c .ds, body.style-c .rail nav button {
+    border-width: 2px;
+  }
+  body.style-c .metric strong { font-size: 36px; font-weight: 700; }
+  body.style-c .top h1 { font-size: 34px; font-weight: 800; text-transform: uppercase; letter-spacing: -.02em; }
+  body.style-c .btn.primary { background: #1c1c1c; color: #fff; }
+  body.style-c .btn.danger { background: #fff; color: #b42318; border-color: #b42318; border-width: 2px; }
+  body.style-c .ds.active { box-shadow: inset 6px 0 0 #1c1c1c; }
+  body.style-c .pill.run { background: #e5efdc; color: #355528; border-color: #355528; }
+
+  /* ========== STYLE D: Bronze Workshop ========== */
+  body.style-d {
+    --bg: #171411; --rail: #120f0c; --rail-ink: #d7c4a8; --brand: #e8c89a;
+    --panel: #1f1a16; --panel-2: #191510; --field: #14110e;
+    --ink: #eadfce; --muted: #9a8770; --line: #3a2f24;
+    --accent: #a67c52; --accent-ink: #1a120a; --ok: #8fa86d; --danger: #c57a5c;
+    --nav-active-bg: #2a2118; --nav-active-ink: #f3e2c4; --nav-active-line: #6a5135;
+    --select-bg: #261e16; --select-line: #7a5a38; --select-ink: #f6e7cd;
+    --btn: #241c15;
+  }
+  body.style-d .badge, body.style-d .metrics, body.style-d .workbench, body.style-d .panel, body.style-d .lane {
+    box-shadow: inset 0 1px 0 #0008, inset 0 -1px 0 #ffffff08;
+  }
+  body.style-d .btn.primary {
+    background: linear-gradient(180deg, #c09562, #8f6841);
+    border-color: #6d4f2f; color: #1a120a;
+  }
+  body.style-d .top h1 { font-weight: 600; }
+
+  /* ========== STYLE E: Navy Bridge ========== */
+  body.style-e {
+    --bg: #0f1a28; --rail: #0b1420; --rail-ink: #b9c9db; --brand: #e8f0fa;
+    --panel: #152334; --panel-2: #111c2b; --field: #0d1622;
+    --ink: #e4edf7; --muted: #8396ad; --line: #2a3d55;
+    --accent: #4f8fd6; --accent-ink: #061018; --ok: #57c2a5; --danger: #e08a78;
+    --nav-active-bg: #1c3148; --nav-active-ink: #fff; --nav-active-line: #3d5f86;
+    --select-bg: #1a2d42; --select-line: #3f6fa3; --select-ink: #eaf3ff;
+    --btn: #1a2a3d;
+  }
+  body.style-e .badge { letter-spacing: .08em; text-transform: uppercase; }
+  body.style-e .metric span { letter-spacing: .14em; }
+  body.style-e .lane.working { border-color: #4f8fd6; background: #173049; }
+  body.style-e .dot { background: #57c2a5; }
+
+  /* ========== STYLE F: Blueprint Desk ========== */
+  body.style-f {
+    --bg: #d9e6f4; --rail: #c8daf0; --rail-ink: #16345a; --brand: #0d2a4d;
+    --panel: #eef5fc; --panel-2: #e2edf8; --field: #f7fbff;
+    --ink: #123552; --muted: #4a6788; --line: #6f92b8;
+    --accent: #1d5fa8; --accent-ink: #f4f9ff; --ok: #2f7d5b; --danger: #b3453b;
+    --nav-active-bg: #1d5fa8; --nav-active-ink: #fff; --nav-active-line: #1d5fa8;
+    --select-bg: #fff; --select-line: #1d5fa8; --select-ink: #0d2a4d;
+    --btn: #f4f9ff;
+  }
+  body.style-f .picker { background: #0d2a4d; }
+  body.style-f .stage {
+    background-image:
+      linear-gradient(#6f92b822 1px, transparent 1px),
+      linear-gradient(90deg, #6f92b822 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  body.style-f .metrics, body.style-f .workbench, body.style-f .panel, body.style-f .badge, body.style-f .lane {
+    box-shadow: 3px 3px 0 #6f92b855;
+  }
+  body.style-f .top h1 { font-weight: 700; letter-spacing: .02em; text-transform: uppercase; font-size: 24px; }
+  body.style-f .btn.primary { background: #1d5fa8; color: #fff; }
+  body.style-f .mono, body.style-f .metric strong, body.style-f .log { font-family: var(--font-mono); }
+
+  /* ========== STYLE G: Carbon Rack ========== */
+  body.style-g {
+    --bg: #101114; --rail: #0c0d10; --rail-ink: #c7ccd6; --brand: #f3f5f8;
+    --panel: #17191e; --panel-2: #13151a; --field: #0e1014;
+    --ink: #eceff4; --muted: #8b919d; --line: #2b303a;
+    --accent: #39c6c2; --accent-ink: #041212; --ok: #39c6c2; --danger: #ff6b6b;
+    --nav-active-bg: #1d222c; --nav-active-ink: #9ff6f2; --nav-active-line: #2f6f6c;
+    --select-bg: #1a2228; --select-line: #2f7f7b; --select-ink: #d9fffc;
+    --btn: #1c2028;
+  }
+  body.style-g .shell { grid-template-columns: 188px minmax(0, 1fr); }
+  body.style-g .stage { padding: 18px 20px 36px; }
+  body.style-g .metrics { margin-bottom: 12px; }
+  body.style-g .metric { padding: 12px 14px; }
+  body.style-g .metric strong { font-size: 24px; }
+  body.style-g .workbench { min-height: 360px; }
+  body.style-g .inspector-head h2 { font-size: 15px; font-family: var(--font-mono); font-weight: 500; }
+  body.style-g table.grid { font-size: 11px; }
+  body.style-g table.grid th, body.style-g table.grid td { padding: 8px 8px; }
+  body.style-g .top h1 { font-size: 20px; font-family: var(--font-mono); font-weight: 500; }
+  body.style-g .btn.primary { box-shadow: 0 0 0 1px #39c6c255, 0 0 18px #39c6c222; }
+  body.style-g .log { color: #39c6c2; }
+
+  /* ========== STYLE H: Paper Tape ========== */
+  body.style-h {
+    --bg: #ece7d8; --rail: #e2dcc8; --rail-ink: #2a271f; --brand: #1d1a14;
+    --panel: #f4efe2; --panel-2: #ebe4d3; --field: #fbf7ec;
+    --ink: #242018; --muted: #6c6556; --line: #b7ae96;
+    --accent: #5b6b3d; --accent-ink: #f6f2e6; --ok: #4f6a34; --danger: #9a4336;
+    --nav-active-bg: #5b6b3d; --nav-active-ink: #f6f2e6; --nav-active-line: #5b6b3d;
+    --select-bg: #fffdf6; --select-line: #5b6b3d; --select-ink: #1d1a14;
+    --btn: #f8f3e6;
+  }
+  body.style-h {
+    font-family: "Courier New", "IBM Plex Mono", ui-monospace, monospace;
+  }
+  body.style-h .picker { background: #2a271f; }
+  body.style-h .top h1 { font-size: 22px; font-weight: 700; letter-spacing: 0; text-transform: uppercase; }
+  body.style-h .metric strong { font-size: 28px; }
+  body.style-h .badge, body.style-h .pill { border-style: dashed; }
+  body.style-h .btn.primary { background: #5b6b3d; color: #f6f2e6; }
+  body.style-h .note { border-left-style: double; border-left-width: 6px; }
+  body.style-h .workbench, body.style-h .metrics, body.style-h .panel {
+    border-style: solid;
+    outline: 1px dashed #9e947a;
+    outline-offset: -5px;
+  }
+
+  @media (max-width: 980px) {
+    .shell { grid-template-columns: 1fr; }
+    .rail { border-right: 0; border-bottom: 1px solid var(--line); }
+    .rail nav { grid-template-columns: repeat(4, minmax(0,1fr)); }
+    .workbench, .jobs, .metrics, .form-grid { grid-template-columns: 1fr; }
+    .metric { border-right: 0; border-bottom: 1px solid var(--line); }
+    .datasets { border-right: 0; border-bottom: 1px solid var(--line); }
+  }
+</style>
+</head>
+<body class="style-g">
+  <div class="picker">
+    <strong>Tide 控制台风格样例</strong>
+    <button type="button" data-style="a" aria-pressed="false">A · Industrial Ops</button>
+    <button type="button" data-style="b" aria-pressed="false">B · Terminal Ledger</button>
+    <button type="button" data-style="c" aria-pressed="false">C · Concrete Instrument</button>
+    <button type="button" data-style="d" aria-pressed="false">D · Bronze Workshop</button>
+    <button type="button" data-style="e" aria-pressed="false">E · Navy Bridge</button>
+    <button type="button" data-style="f" aria-pressed="false">F · Blueprint Desk</button>
+    <button type="button" data-style="g" aria-pressed="true">G · Carbon Rack ✓</button>
+    <button type="button" data-style="h" aria-pressed="false">H · Paper Tape</button>
+    <span class="hint">本地静态页 · 顶部切换风格</span>
+  </div>
+
+  <div class="shell">
+    <aside class="rail">
+      <div class="brand">tide <small>console</small></div>
+      <nav aria-label="样例导航">
+        <button type="button" class="active" data-pane="overview"><span>◈</span> 推荐概览</button>
+        <button type="button" data-pane="jobs"><span>◷</span> 后台任务</button>
+        <button type="button" data-pane="history"><span>▤</span> 交付与反馈</button>
+        <button type="button" data-pane="settings"><span>⚙</span> 配置与来源</button>
+      </nav>
+      <div class="rail-foot">
+        本地只读观测台样例。<br>
+        切换顶部风格时，布局不变，材质与密度语言会变。
+      </div>
+    </aside>
+
+    <main class="stage">
+      <header class="top">
+        <div>
+          <h1 id="page-title">推荐概览</h1>
+          <p id="page-desc">库存、流水线与本地缓存的控制面，不是阅读 feed。</p>
+        </div>
+        <div class="badge"><span class="dot"></span> LOCAL · stock 69 / target 100</div>
+      </header>
+
+      <section id="pane-overview">
+        <div class="metrics">
+          <div class="metric"><span>Ready</span><strong>69</strong><small>可交付</small></div>
+          <div class="metric"><span>Running</span><strong>1</strong><small>refill worker</small></div>
+          <div class="metric"><span>Published</span><strong>214</strong><small>本机累计</small></div>
+          <div class="metric"><span>Lock wait</span><strong>0.0s</strong><small>skill ledger</small></div>
+        </div>
+
+        <div class="workbench">
+          <div class="datasets">
+            <h3>Datasets</h3>
+            <button class="ds active" type="button"><strong>Cards</strong><small>skill-history · 5.6MB</small></button>
+            <button class="ds" type="button"><strong>Jobs</strong><small>active + archive</small></button>
+            <button class="ds" type="button"><strong>Exposures</strong><small>delivery ledger</small></button>
+            <button class="ds" type="button"><strong>Sources</strong><small>catalog / stats</small></button>
+            <button class="ds" type="button"><strong>Behavior</strong><small>feedback weights</small></button>
+          </div>
+          <div class="inspector">
+            <div class="inspector-head">
+              <h2>Cards / unread reserve</h2>
+              <code>cacheScope=project · zh-CN</code>
+            </div>
+            <div class="toolbar">
+              <input value="search title / id / source" aria-label="search">
+              <button class="btn" type="button">Search</button>
+              <button class="btn primary" type="button">Refresh</button>
+            </div>
+            <table class="grid">
+              <thead>
+                <tr><th>ID</th><th>Title</th><th>Class</th><th>Age</th><th>State</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="mono">idea-8f2a…</td>
+                  <td>潮汐如何改变河口</td>
+                  <td>knowledge</td>
+                  <td class="mono">02:14</td>
+                  <td><span class="pill run">ready</span></td>
+                </tr>
+                <tr>
+                  <td class="mono">idea-11c0…</td>
+                  <td>钟表擒纵器怎样计时</td>
+                  <td>knowledge</td>
+                  <td class="mono">05:41</td>
+                  <td><span class="pill run">ready</span></td>
+                </tr>
+                <tr>
+                  <td class="mono">todo-9aa1…</td>
+                  <td>核对远程会话同步边界</td>
+                  <td>todo</td>
+                  <td class="mono">1d</td>
+                  <td><span class="pill idle">held</span></td>
+                </tr>
+                <tr>
+                  <td class="mono">idea-44be…</td>
+                  <td>公开源筛选失败回放</td>
+                  <td>artifact</td>
+                  <td class="mono">3d</td>
+                  <td><span class="pill fail">stale</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="note" id="style-note">
+          <strong>A · Industrial Ops：</strong>炭灰面板、钢线分割、青绿状态色。像本地运维台，不抢戏也不花哨。
+        </div>
+      </section>
+
+      <section id="pane-jobs" hidden>
+        <div class="jobs">
+          <div class="panel">
+            <h3>Active lanes</h3>
+            <div class="lane working">
+              <div class="title">refill · wave 3/8 <span class="pill run">running</span></div>
+              <div class="meta">pid 59189 · heartbeat sidecar · stage=screening</div>
+            </div>
+            <div class="lane">
+              <div class="title">todo-refresh <span class="pill idle">queued</span></div>
+              <div class="meta">scope=project · retryAt +00:42</div>
+            </div>
+            <div class="lane">
+              <div class="title">previous refill <span class="pill run">completed</span></div>
+              <div class="meta">generated 17 · stock_filled · 08m12s</div>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:14px">
+              <button class="btn primary" type="button">Start refill</button>
+              <button class="btn" type="button">Refresh</button>
+              <button class="btn danger" type="button">Stop job</button>
+            </div>
+          </div>
+          <div class="panel">
+            <h3>Event stream</h3>
+            <div class="log" id="event-log">00:01:12  claim job c6272b94
+00:01:13  heartbeat sidecar touch
+00:01:18  screen batch 10/10 ok
+00:01:41  publish card idea-8f2a…
+00:02:05  inventory ready=69
+00:02:06  lock free · show path warm</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="pane-history" hidden>
+        <div class="panel">
+          <h3>Delivery / feedback</h3>
+          <table class="grid">
+            <thead><tr><th>When</th><th>Batch</th><th>Selected</th><th>Signal</th><th>Action</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">09:41</td><td class="mono">req-12af</td><td>潮汐如何改变河口</td><td class="mono">+0.20</td><td>started</td></tr>
+              <tr><td class="mono">08:02</td><td class="mono">req-0ee1</td><td>钟表擒纵器怎样计时</td><td class="mono">-0.06</td><td>unselected sibling</td></tr>
+              <tr><td class="mono">昨天</td><td class="mono">req-99c0</td><td>面包发酵中的气泡</td><td class="mono">+1.00</td><td>liked</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="pane-settings" hidden>
+        <div class="panel">
+          <h3>Defaults / provider</h3>
+          <div class="form-grid">
+            <label class="field">Count<input value="5"></label>
+            <label class="field">Stock target<input value="100"></label>
+            <label class="field">Provider
+              <select><option>Codex CLI</option><option>TraeX CLI</option><option>API</option></select>
+            </label>
+            <label class="field">Language
+              <select><option>auto</option><option>zh-CN</option><option>en</option></select>
+            </label>
+            <label class="field" style="grid-column:1/-1">Excluded topics
+              <textarea rows="3">routine implementation details
+generic metric listicles</textarea>
+            </label>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:14px">
+            <button class="btn primary" type="button">Save</button>
+            <button class="btn" type="button">Reload</button>
+            <button class="btn danger" type="button">Clear cache…</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+<script>
+const notes = {
+  a: '<strong>A · Industrial Ops：</strong>炭灰面板、钢线分割、青绿状态色。像本地运维台，不抢戏也不花哨。',
+  b: '<strong>B · Terminal Ledger：</strong>近黑底 + 琥珀强调 + 等宽信息。任务流、心跳、事件日志最有“控制台”感。',
+  c: '<strong>C · Concrete Instrument：</strong>浅混凝土、粗黑线、超大数字。白天可读，厚重但不压抑，适合配置表单。',
+  d: '<strong>D · Bronze Workshop：</strong>深铁色与铜强调，凹陷面板。质感最重，偏工台/器物，不是 SaaS 仪表盘。',
+  e: '<strong>E · Navy Bridge：</strong>舰桥/机房蓝。冷静、偏值班台；状态与库存数字很清楚。',
+  f: '<strong>F · Blueprint Desk：</strong>浅蓝图纸底 + 网格。工程图感，适合把控制台做成“可施工图纸”。',
+  g: '<strong>G · Carbon Rack：</strong>机柜黑 + 青绿指示灯，信息更密。最接近高密度运维机架面板。',
+  h: '<strong>H · Paper Tape：</strong>打字机/纸带灰绿。等宽字、虚线框，有档案室与电传机味道。'
+};
+const titles = {
+  overview: ['推荐概览', '库存、流水线与本地缓存的控制面，不是阅读 feed。'],
+  jobs: ['后台任务', '补货与 todo worker 的运行态、心跳与事件流。'],
+  history: ['交付与反馈', '批次选择、隐式行为信号与权重表。'],
+  settings: ['配置与来源', '默认请求、模型接入、缓存清理与来源开关。']
+};
+
+const body = document.body;
+const styleButtons = [...document.querySelectorAll('.picker [data-style]')];
+const paneButtons = [...document.querySelectorAll('.rail nav [data-pane]')];
+const panes = {
+  overview: document.getElementById('pane-overview'),
+  jobs: document.getElementById('pane-jobs'),
+  history: document.getElementById('pane-history'),
+  settings: document.getElementById('pane-settings')
+};
+
+function setStyle(key) {
+  body.className = 'style-' + key;
+  styleButtons.forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.style === key)));
+  document.getElementById('style-note').innerHTML = notes[key];
+  localStorage.setItem('tide-console-style-sample', key);
+}
+
+function setPane(key) {
+  paneButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.pane === key));
+  Object.entries(panes).forEach(([name, el]) => { el.hidden = name !== key; });
+  document.getElementById('page-title').textContent = titles[key][0];
+  document.getElementById('page-desc').textContent = titles[key][1];
+}
+
+styleButtons.forEach(btn => btn.addEventListener('click', () => setStyle(btn.dataset.style)));
+paneButtons.forEach(btn => btn.addEventListener('click', () => setPane(btn.dataset.pane)));
+
+const saved = localStorage.getItem('tide-console-style-sample');
+setStyle(['a','b','c','d','e','f','g','h'].includes(saved) ? saved : 'g');
+setPane('overview');
+</script>
+</body>
+</html>

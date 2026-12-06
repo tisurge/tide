@@ -1,0 +1,7 @@
+/* Shared disclosure controls retain native keyboard and expanded-state semantics. */
+details>summary{display:flex;align-items:center;justify-content:space-between;gap:16px;list-style:none;cursor:pointer;min-height:42px;padding:10px 12px;border:1px solid #dfe5da;border-radius:8px;background:#f7f9f4;color:#486044;font-family:inherit;font-size:13px;font-weight:500;line-height:1.5;transition:background .15s,border-color .15s}
+details>summary::-webkit-details-marker{display:none}details>summary::marker{content:''}
+details>summary:after{content:'+';display:grid;place-items:center;flex:0 0 20px;width:20px;height:20px;border-radius:5px;background:#eaf0e4;color:#536a48;font:500 18px/1 sans-serif}
+details[open]>summary:after{content:'−'}details>summary:hover{background:#edf3e7;border-color:#b5c8a8}details>summary:focus-visible{outline:3px solid #89a97a;outline-offset:3px}
+details[open]>summary{margin-bottom:12px;background:#edf3e7}details>summary>button,details>summary>a{position:relative;z-index:1}
+@media(prefers-reduced-motion:reduce){details>summary{transition:none}}
