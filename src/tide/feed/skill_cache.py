@@ -310,6 +310,11 @@ class FeedStore(CardStore):
                         state, scope, working, now, remaining, channel=channel, persist=False,
                     )
                 result['refill'] = _strip_job(enqueued)
+            elif not refill and resume_empty:
+                # Finish an existing wait without restarting a stopped or cancelled worker.
+                result['refill'] = _strip_job(self.public_job(state.get('jobs', {}).get(self.job_key(scope, working))))
+                if 'todo' in kinds and working.get('mode', 'auto') != 'learn':
+                    result['todoRefresh'] = _strip_job(todos.public_job(state.get('todoJobs', {}).get(todos.scope(working))))
             elif not refill:
                 result['refill'] = {'status': 'disabled'}
 

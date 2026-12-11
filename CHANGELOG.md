@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Fetch public article excerpts through the system HTTP CONNECT proxy when configured, respect proxy exclusions, and keep network failures retryable.
+- Deliver available cards when a default cold-start wait ends. An explicit minimum still applies.
+- Continue a productive refill after an empty sample and its cooldown, and show when background work is queued.
+- Reuse the chat language for subsequent warmups and refills in the same project and host.
+
 - Remove built-in private project names from site discovery; use local user
   exclusions and session context, with synthetic names in regression tests.
 - Correct the README's shared-runtime update instructions and remove the obsolete

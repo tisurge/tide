@@ -56,11 +56,14 @@ class Application:
         if type(refill) is not bool:
             raise ValueError('refill must be a boolean')
         request = self.request(raw, request_id)
-        if not refill or request.get('history') == 'off':
+        if not refill:
             return request
         language = LanguageStore(self.directory)
         cfg = self.settings.get()
-        if language.resolve(raw, cfg, observe=False)['source'] != 'locale':
+        resolved = language.resolve(raw, cfg, observe=False)
+        if raw.get('conversationLanguage') and resolved['source'] in ('conversation', 'message'):
+            language.remember_conversation(raw, cfg, resolved['language'])
+        if request.get('history') == 'off' or resolved['source'] != 'locale':
             return request
         state = self.feed.state()
         if state.get('cards') or state.get('deliveries') or state.get('jobs'):
@@ -106,6 +109,18 @@ class Application:
         next_progress = 0
         threshold = min_ready or (1 if request['types'] == ['todo'] else request['count'])
         cold_start = None
+        def finish_wait(reason, available):
+            if available and min_ready is None:
+                partial = read_or_deliver(self.feed.show, request, request['count'], result['requestId'],
+                                          refill=False, resume_empty=True, minimum_ready=1)
+                if partial['cards']:
+                    partial['waitedForStock'] = True
+                    if cold_start:
+                        partial['coldStart'] = True
+                    return partial
+            result.update(waitStatus=reason, waitThreshold=threshold, waitAvailable=available)
+            return result
+
         def wait_stage(refill_job, todo_job):
             running = [
                 op for op in (refill_job.get('activity') or [])
@@ -156,8 +171,7 @@ class Application:
                       or include_todos and result.get('todoRefresh', {}).get('status') in ('queued', 'running'))
             remaining = deadline - time.monotonic()
             if remaining <= 0:
-                result.update(waitStatus='timeout', waitThreshold=threshold, waitAvailable=available)
-                return result
+                return finish_wait('timeout', available)
             # A bounded production wave ending is not the end of the user's
             # wait. Continue after its normal cooldown without consuming a
             # partial batch. Actual errors/cancellation still end the wait.
@@ -190,8 +204,7 @@ class Application:
                     active = result['todoRefresh'].get('status') in ('queued', 'running')
                     todo_retryable = False
             if not active and not retryable and not todo_retryable:
-                result.update(waitStatus='finished', waitThreshold=threshold, waitAvailable=available)
-                return result
+                return finish_wait('finished', available)
             if progress and time.monotonic() >= next_progress:
                 progress({**result, 'waitStatus': 'preparing',
                           'waitThreshold': threshold, 'waitAvailable': available,

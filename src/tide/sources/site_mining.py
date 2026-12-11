@@ -95,6 +95,8 @@ def exclusion(host, names=frozenset(), covered=frozenset()):
     if not labels[-1].isalpha() or labels[-1] in NON_PUBLIC_TLDS:
         return 'non-public-tld'
     domain = registrable(host)
+    if domain == 'larkoffice.com' and host != domain:
+        return 'intranet-pattern'
     if domain in RESERVED:
         return 'reserved'
     sub = labels[:-len(domain.split('.'))]

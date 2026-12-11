@@ -1,4 +1,5 @@
 """Regression tests for the d22f0c7 review fixes, follow-up hardening, and related entrypoints."""
+from contextlib import ExitStack
 from http.client import HTTPConnection
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
@@ -118,20 +119,19 @@ class DelegatedWorkerEnvTests(unittest.TestCase):
         for dangerous in ('PYTHONHOME', 'LD_PRELOAD', 'DYLD_INSERT_LIBRARIES', 'TIDE_JOB_INJECT', 'BAD-NAME'):
             self.assertEqual(job_registry._valid_api_key_env({'provider': 'api', 'keyEnv': dangerous}), '')
 
-    def _start_server(self, app):
-        p_app = patch.object(web_server, 'APPLICATION', app)
-        p_rec = patch.object(web_server, 'RECOMMENDATIONS', SimpleNamespace(directory=app.directory))
-        p_sync = patch.object(web_server, 'sync_cache_epoch', lambda: None)
-        p_app.start(); p_rec.start(); p_sync.start()
-        self.addCleanup(p_sync.stop); self.addCleanup(p_rec.stop); self.addCleanup(p_app.stop)
+    def _start_server(self, app, resources):
+        resources.enter_context(patch.object(web_server, 'APPLICATION', app))
+        resources.enter_context(patch.object(web_server, 'RECOMMENDATIONS', SimpleNamespace(directory=app.directory)))
+        resources.enter_context(patch.object(web_server, 'sync_cache_epoch', lambda: None))
         httpd, port = web_server.bind_server(0, auto_port=True)
+        httpd.daemon_threads = False
         thread = threading.Thread(target=httpd.serve_forever, daemon=True)
         thread.start()
-        self.addCleanup(lambda: (httpd.shutdown(), httpd.server_close(), thread.join(timeout=5)))
+        resources.callback(lambda: (httpd.shutdown(), httpd.server_close(), thread.join(timeout=5)))
         return httpd, port
 
     def test_daemon_available_is_local_only_and_delegates_cli_and_api_env(self):
-        with tempfile.TemporaryDirectory() as td:
+        with tempfile.TemporaryDirectory() as td, ExitStack() as resources:
             root = Path(td).resolve()
             app = Application(root)
             app.settings.update({
@@ -149,7 +149,7 @@ class DelegatedWorkerEnvTests(unittest.TestCase):
             client_cli.write_text('#!/bin/sh\nexit 0\n', encoding='utf-8')
             client_cli.chmod(0o755)
 
-            _httpd, port = self._start_server(app)
+            _httpd, port = self._start_server(app, resources)
             write_json(app.directory / '.web-server.json', {'pid': os.getppid(), 'port': port})
 
             # daemon_available() must never perform blocking HTTP probes.
@@ -800,11 +800,12 @@ class WebDeliveredTodoSnapshotTests(unittest.TestCase):
 
             with patch.object(web_server, 'APPLICATION', app), \
                  patch.object(web_server, 'RECOMMENDATIONS', recs), \
-                 patch.object(web_server, 'sync_cache_epoch', lambda: None):
+                 patch.object(web_server, 'sync_cache_epoch', lambda: None), ExitStack() as resources:
                 httpd, port = web_server.bind_server(0, auto_port=True)
+                httpd.daemon_threads = False
                 thread = threading.Thread(target=httpd.serve_forever, daemon=True)
                 thread.start()
-                self.addCleanup(lambda: (httpd.shutdown(), httpd.server_close(), thread.join(timeout=5)))
+                resources.callback(lambda: (httpd.shutdown(), httpd.server_close(), thread.join(timeout=5)))
 
                 def post_api(path, body):
                     conn = HTTPConnection('127.0.0.1', port, timeout=5)

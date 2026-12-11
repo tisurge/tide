@@ -1,4 +1,5 @@
 """Bounded, cached public article excerpts; never claim full-text verification."""
+import base64
 import hashlib
 import http.client
 import ipaddress
@@ -13,8 +14,8 @@ import zlib
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import quote, urljoin, urlsplit
-from urllib.request import getproxies, proxy_bypass_environment
+from urllib.parse import quote, unquote, urljoin, urlsplit
+from urllib.request import getproxies, proxy_bypass, proxy_bypass_environment
 
 # The bounded fetcher runs this file directly, including from standalone skills.
 # It must not depend on the caller having installed Tide or set PYTHONPATH.
@@ -24,8 +25,14 @@ from tide.core.settings import file_lock, read_json, write_json
 
 MAX_BYTES = 768 * 1024
 MAX_TEXT = 10000
-FETCH_VERSION = 6
+FETCH_VERSION = 7
 FAILED_FETCH_DELAYS = (60, 300, 3600)
+NETWORK_FAILURES = {
+    'proxy_required': 'Public article DNS uses virtual proxy addresses, but no supported local HTTP proxy is configured. Configure the system HTTPS proxy and retry.',
+    'proxy_unavailable': 'The configured proxy could not fetch public articles. Check the proxy settings and retry.',
+    'proxy_unsupported': 'This proxy configuration is unsupported for public articles. Configure an HTTP CONNECT proxy for HTTPS destinations.',
+    'network_unavailable': 'Could not reach public article servers. Check the network connection and retry.',
+}
 
 
 class ArticleNetworkError(RuntimeError):
@@ -33,10 +40,7 @@ class ArticleNetworkError(RuntimeError):
     def __init__(self, reason):
         self.reason = reason
         self.diagnostic = {'reason': reason}
-        super().__init__({
-            'proxy_required': 'Public article DNS uses virtual proxy addresses, but no supported local HTTP proxy is configured. Configure the system HTTPS proxy and retry.',
-            'proxy_unavailable': 'The configured local proxy could not fetch public articles. Check that the proxy is running and retry.',
-        }[reason])
+        super().__init__(NETWORK_FAILURES[reason])
 
 
 def _fake_address(address):
@@ -86,6 +90,44 @@ def _proxy_connection(host, proxy, timeout):
     # certificate/hostname, not the loopback proxy's certificate.
     connection.set_tunnel(host, 443)
     return connection
+
+
+def _public_https_proxy(host):
+    proxies = getproxies()
+    value = proxies.get('https') or proxies.get('all')
+    if not value or proxy_bypass_environment(host, proxies) or proxy_bypass(host):
+        return None
+    try:
+        proxy = urlsplit(value if '://' in value else 'http://' + value)
+        if (proxy.scheme != 'http' or not proxy.hostname or proxy.path not in ('', '/')
+                or proxy.query or proxy.fragment):
+            raise ValueError
+        headers = {}
+        if proxy.username is not None:
+            auth = unquote(proxy.username) + ':' + unquote(proxy.password or '')
+            headers['Proxy-Authorization'] = 'Basic ' + base64.b64encode(auth.encode()).decode('ascii')
+        return proxy.hostname, proxy.port or 80, headers
+    except ValueError:
+        raise ArticleNetworkError('proxy_unsupported') from None
+
+
+class ProxiedHTTPS(http.client.HTTPSConnection):
+    """Tunnel to a checked IP while verifying TLS and sending Host for the origin."""
+    def __init__(self, host, address, proxy, timeout):
+        super().__init__(host, timeout=timeout, context=ssl.create_default_context())
+        self.address = address
+        self.proxy = proxy
+
+    def connect(self):
+        host, port, headers = self.proxy
+        tunnel = http.client.HTTPConnection(host, port, timeout=self.timeout)
+        target = f'[{self.address}]' if ':' in self.address else self.address
+        tunnel.set_tunnel(target, 443, headers=headers)
+        try:
+            tunnel.connect()
+            self.sock = self._context.wrap_socket(tunnel.sock, server_hostname=self.host)
+        finally:
+            tunnel.close()
 
 
 def _https_url(value):
@@ -392,31 +434,39 @@ def _decode_body(data, content_type_header):
     return data.decode('utf-8', errors='replace')
 
 
-def _http_fetch_once(url, deadline, *, accept='text/html,application/xhtml+xml', allowed_types=('text/html', 'text/plain', 'application/xhtml+xml')):
+def _http_fetch_once(url, deadline, *, failure_out=None, accept='text/html,application/xhtml+xml', allowed_types=('text/html', 'text/plain', 'application/xhtml+xml')):
     for _ in range(3):
         url = _https_url(url)
         if not public_url(url):
             return '', ''
         u = urlsplit(url)
-        raw_addresses = list(dict.fromkeys(row[4][0] for row in socket.getaddrinfo(u.hostname, 443, type=socket.SOCK_STREAM)))
+        try:
+            raw_addresses = list(dict.fromkeys(row[4][0] for row in socket.getaddrinfo(u.hostname, 443, type=socket.SOCK_STREAM)))
+        except OSError:
+            raise ArticleNetworkError('network_unavailable') from None
         if not raw_addresses:
-            return '', ''
+            raise ArticleNetworkError('network_unavailable')
         fake_dns = all(_fake_address(a) for a in raw_addresses)
-        proxy = None
         if fake_dns:
             proxy = _local_https_proxy(u.hostname)
             if proxy is None:
                 raise ArticleNetworkError('proxy_required')
         elif any(not ipaddress.ip_address(a).is_global or _fake_address(a) for a in raw_addresses):
             return '', ''
+        else:
+            proxy = _public_https_proxy(u.hostname)
         addresses = _interleave_ip_families(raw_addresses)
         response = None
         connection = None
-        attempts = [None] if proxy else addresses[:3]
+        attempts = [None] if fake_dns else addresses[:3]
         for idx, addr in enumerate(attempts):
             timeout = max(.1, deadline - time.monotonic())
-            connection = (_proxy_connection(u.hostname, proxy, timeout) if proxy
-                          else PinnedHTTPS(u.hostname, addr, timeout))
+            if fake_dns:
+                connection = _proxy_connection(u.hostname, proxy, timeout)
+            elif proxy:
+                connection = ProxiedHTTPS(u.hostname, addr, proxy, timeout)
+            else:
+                connection = PinnedHTTPS(u.hostname, addr, timeout)
             try:
                 path = _ascii_target(u)
                 connection.request('GET', path, headers={
@@ -431,10 +481,8 @@ def _http_fetch_once(url, deadline, *, accept='text/html,application/xhtml+xml',
             except (OSError, UnicodeError, http.client.HTTPException):
                 connection.close()
                 connection = None
-                if proxy:
-                    raise ArticleNetworkError('proxy_unavailable') from None
-                if idx + 1 >= len(attempts):
-                    raise
+                if idx + 1 >= len(attempts) or time.monotonic() >= deadline:
+                    raise ArticleNetworkError('proxy_unavailable' if proxy else 'network_unavailable') from None
         if connection is None or response is None:
             return '', ''
         try:
@@ -442,10 +490,14 @@ def _http_fetch_once(url, deadline, *, accept='text/html,application/xhtml+xml',
                 url = urljoin(url, response.getheader('Location', ''))
                 continue
             if response.status != 200:
+                if failure_out is not None:
+                    failure_out.update(reason='http_status', status=response.status)
                 return '', ''
             raw_ctype = response.getheader('Content-Type', '')
             ctype = raw_ctype.split(';')[0].strip().lower()
             if ctype not in allowed_types:
+                if failure_out is not None:
+                    failure_out.update(reason='unsupported_content')
                 return '', ''
             encoding = response.getheader('Content-Encoding', 'identity').strip().lower()
             if encoding not in ('', 'identity', 'gzip', 'x-gzip', 'deflate'):
@@ -464,8 +516,8 @@ def _http_fetch_once(url, deadline, *, accept='text/html,application/xhtml+xml',
                     else:
                         return '', ''
             return ctype, _decode_body(data, raw_ctype)
-        except (OSError, http.client.HTTPException, zlib.error):
-            return '', ''
+        except (OSError, http.client.HTTPException):
+            raise ArticleNetworkError('network_unavailable') from None
         finally:
             connection.close()
     return '', ''
@@ -509,11 +561,13 @@ def read_page(url, timeout=5.5):
                 text = '\n'.join(line.rstrip() for line in decoded.splitlines()).strip()[:MAX_TEXT]
                 if len(text) >= 200:
                     return {'text': text, 'url': original_url, 'fetchedAt': time.time(), 'evidenceType': 'page-excerpt'}
-    ctype, decoded = _http_fetch_once(original_target, deadline, allowed_types=('text/html', 'application/xhtml+xml'))
+    failure = {}
+    ctype, decoded = _http_fetch_once(original_target, deadline, failure_out=failure,
+                                      allowed_types=('text/html', 'application/xhtml+xml'))
     if not decoded:
         if comm_fallback:
             return {'text': comm_fallback, 'url': original_url, 'fetchedAt': time.time(), 'evidenceType': 'page-excerpt'}
-        return {}
+        return {'failure': failure} if failure else {}
     parser = ArticleParser()
     parser.feed(decoded)
     text = parser.text()
@@ -521,7 +575,7 @@ def read_page(url, timeout=5.5):
     if len(text) < 400 or (len(text) < 900 and any(shell in low_head for shell in _BOT_SHELL_RE)):
         if comm_fallback:
             return {'text': comm_fallback, 'url': original_url, 'fetchedAt': time.time(), 'evidenceType': 'page-excerpt'}
-        return {}
+        return {'failure': {'reason': 'insufficient_text'}}
     out = {'text': text, 'url': original_target, 'fetchedAt': time.time(), 'evidenceType': 'page-excerpt'}
     live_title = parser.page_title()
     if live_title:
@@ -595,7 +649,7 @@ def fetch_article(url, *, timeout=SINGLE_FETCH_TIMEOUT, stop=None):
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 _terminate_proc(proc)
-                return {}
+                return {'failure': {'reason': 'network_unavailable'}}
             reader.join(timeout=min(0.05, remaining))
         if _is_stopped(stop):
             _terminate_proc(proc)
@@ -762,8 +816,7 @@ class ArticleStore:
         self.successful_fetches = 0
 
     def raise_if_network_unavailable(self):
-        # Two distinct origins failing with the same explicit configuration
-        # error establishes a transport problem, not a single broken article.
+        # Report a repeated transport failure across origins when no usable page was fetched.
         reasons = list(self.network_failures.values())
         if not self.successful_fetches and len(reasons) >= 2 and len(set(reasons)) == 1:
             raise ArticleNetworkError(reasons[0])
@@ -780,7 +833,7 @@ class ArticleStore:
             reason = (entry.get('failure') or {}).get('reason')
             if text:
                 self.successful_fetches += 1
-            elif reason in ('proxy_required', 'proxy_unavailable'):
+            elif reason in NETWORK_FAILURES:
                 self.network_failures[urlsplit(m['url']).hostname] = reason
             if not text and not entry.get('exhausted'):
                 self.retry_at[m['id']] = entry.get('retryAt', entry['checkedAt'] + FAILED_FETCH_DELAYS[0])
@@ -863,6 +916,7 @@ class ArticleStore:
                 if _is_stopped():
                     return m,key,{'url': m['url'], 'checkedAt':now,'fetchVersion':FETCH_VERSION}
                 try: entry=self.fetcher(m['url'])
+                except ArticleNetworkError as error: entry={'failure': error.diagnostic}
                 except Exception: entry={}
                 base = entry if isinstance(entry, dict) else {}
                 return m,key,{'url': m['url'], **base, 'checkedAt':now,'fetchVersion':FETCH_VERSION}
@@ -890,8 +944,11 @@ class ArticleStore:
                             apply(gm, previous)
                         continue
                     if not entry.get('text'):
-                        failures = previous.get('failures', 0) + 1
-                        if failures >= len(FAILED_FETCH_DELAYS):
+                        # Connectivity failures say nothing about an article's quality.
+                        failures = previous.get('failures', 0) + 1 if previous.get('fetchVersion') == FETCH_VERSION else 1
+                        if (entry.get('failure') or {}).get('reason') in NETWORK_FAILURES:
+                            entry.update(retryAt=now + FAILED_FETCH_DELAYS[0])
+                        elif failures >= len(FAILED_FETCH_DELAYS):
                             entry.update(failures=failures, exhausted=True, retryAt=now + 7*86400)
                         else:
                             delay = FAILED_FETCH_DELAYS[failures - 1]

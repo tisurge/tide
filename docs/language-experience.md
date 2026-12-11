@@ -16,9 +16,10 @@ The language selector on either web page edits the same `defaults.language` in `
 
 1. A concrete language on this request wins.
 2. Otherwise a concrete saved preference wins.
-3. Under `auto`, a stable language inferred from original user messages wins.
-4. Before a stable preference exists, the current original user message is used if recognizable.
-5. Otherwise use the browser locale for HTTP requests, or `LC_ALL` / `LC_MESSAGES` / `LANG` for CLI requests. Unknown locales fall back to English.
+3. Under `auto`, use the current original user message if recognizable, then the host's language hint when the request includes chat context.
+4. Use the stable language inferred from previous user messages, then any language hint supplied by the host.
+5. Delivery, warmup and refill remember the resolved chat hint for the same host and project. A later command without a stronger signal reuses that hint.
+6. Otherwise use the browser locale for HTTP requests, or `LC_ALL` / `LC_MESSAGES` / `LANG` for CLI requests. Unknown locales fall back to English.
 
 Explicit `--language auto` bypasses a saved concrete preference for that request only. Both Chinese variants such as `zh-TW` and `zh-HK` currently resolve to simplified Chinese; regional variants are not separate supported output languages.
 

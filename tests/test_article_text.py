@@ -35,6 +35,50 @@ class ArticleTests(unittest.TestCase):
             self.assertTrue(context.check_hostname)
             self.assertEqual(context.verify_mode, ssl.CERT_REQUIRED)
 
+    def test_configured_proxy_pins_public_address_and_verifies_origin(self):
+        import ssl
+        from tide.sources.article_text import ProxiedHTTPS, _public_https_proxy
+        settings = {'https': 'http://proxy.example:3128', 'no': 'bypass.example'}
+        with patch('tide.sources.article_text.getproxies', return_value=settings), patch(
+                'tide.sources.article_text.proxy_bypass', return_value=False):
+            self.assertIsNone(_public_https_proxy('bypass.example'))
+            proxy = _public_https_proxy('origin.example')
+        connection = ProxiedHTTPS('origin.example', '93.184.216.34', proxy, 2)
+        self.assertTrue(connection._context.check_hostname)
+        self.assertEqual(connection._context.verify_mode, ssl.CERT_REQUIRED)
+        with patch('tide.sources.article_text.http.client.HTTPConnection') as transport, patch.object(
+                connection._context, 'wrap_socket') as wrap:
+            connection.connect()
+        tunnel = transport.return_value
+        tunnel.set_tunnel.assert_called_once_with('93.184.216.34', 443, headers={})
+        wrap.assert_called_once_with(tunnel.sock, server_hostname='origin.example')
+        tunnel.close.assert_called_once()
+
+    def test_public_dns_routes_through_proxy_and_network_errors_stay_retryable(self):
+        import time
+        from tide.sources.article_text import ArticleNetworkError, _http_fetch_once
+        urls = ['https://example.org/a', 'https://example.com/b']
+        with patch('tide.sources.article_text.socket.getaddrinfo', return_value=[
+                (None, None, None, None, ('93.184.216.34', 443))]), patch(
+                'tide.sources.article_text._public_https_proxy', return_value=('proxy.example', 8080, {})), patch(
+                'tide.sources.article_text.ProxiedHTTPS') as proxy:
+            proxy.return_value.request.side_effect = ConnectionRefusedError()
+            with self.assertRaises(ArticleNetworkError) as caught:
+                _http_fetch_once(urls[0], time.monotonic() + 1)
+            self.assertEqual(caught.exception.reason, 'proxy_unavailable')
+        now = [1000]
+        with tempfile.TemporaryDirectory() as tmp:
+            fetch = Mock(side_effect=ArticleNetworkError('network_unavailable'))
+            store = ArticleStore(Path(tmp), fetch, lambda: now[0])
+            items = [{'id': str(i), 'url': url, 'text': 'snippet'} for i, url in enumerate(urls)]
+            for _ in range(4):
+                store.enrich(items)
+                with self.assertRaises(ArticleNetworkError):
+                    store.raise_if_network_unavailable()
+                self.assertEqual(set(store.retry_at), {'0', '1'})
+                now[0] += 61
+            self.assertEqual(fetch.call_count, 8)
+
     def test_proxy_never_bypasses_private_or_mixed_dns_checks(self):
         from tide.sources.article_text import _http_fetch_once
         import time
@@ -68,6 +112,20 @@ class ArticleTests(unittest.TestCase):
                 self.assertEqual(caught.exception.reason, 'proxy_required')
                 self.assertNotIn('secret', str(caught.exception))
                 direct.assert_not_called()
+
+    def test_http_error_and_thin_page_are_distinct_from_connection_failure(self):
+        connection = Mock()
+        response = connection.getresponse.return_value
+        with patch('tide.sources.article_text.socket.getaddrinfo', return_value=[
+                (None, None, None, None, ('93.184.216.34', 443))]), patch(
+                'tide.sources.article_text.getproxies', return_value={}), patch(
+                'tide.sources.article_text.PinnedHTTPS', return_value=connection):
+            response.status = 404
+            self.assertEqual(read_page('https://example.org/a')['failure'], {'reason': 'http_status', 'status': 404})
+            response.status = 200
+            response.getheader.side_effect = lambda key, default: 'text/html' if key == 'Content-Type' else default
+            response.read.return_value = b'<p>Loading</p>'
+            self.assertEqual(read_page('https://example.org/a')['failure'], {'reason': 'insufficient_text'})
 
     def test_proxy_failure_survives_batch_and_cached_retry(self):
         from tide.sources.article_text import ArticleNetworkError, _read_pages_batch
@@ -205,7 +263,7 @@ class ArticleTests(unittest.TestCase):
     def test_redirect_to_private_host_is_not_followed(self):
         response=Mock(status=302);response.getheader.return_value='https://127.0.0.1/private'
         connection=Mock();connection.getresponse.return_value=response
-        with patch('tide.sources.article_text.socket.getaddrinfo',return_value=[(None,None,None,None,('93.184.216.34',443))]), patch('tide.sources.article_text.PinnedHTTPS',return_value=connection) as connect:
+        with patch('tide.sources.article_text.socket.getaddrinfo',return_value=[(None,None,None,None,('93.184.216.34',443))]), patch('tide.sources.article_text.getproxies', return_value={}), patch('tide.sources.article_text.PinnedHTTPS',return_value=connection) as connect:
             self.assertEqual(read_page('https://example.com/a'),{})
             connect.assert_called_once();connection.close.assert_called_once()
 
@@ -247,7 +305,7 @@ class ArticleTests(unittest.TestCase):
         def spawn_slow(_cmd, **kwargs):
             return real_popen([sys.executable, '-u', '-c', 'import time; time.sleep(5)'], **kwargs)
         with patch.object(article_text.subprocess, 'Popen', side_effect=spawn_slow):
-            self.assertEqual(fetch_article('https://example.com/a', timeout=0.15), {})
+            self.assertEqual(fetch_article('https://example.com/a', timeout=0.15)['failure']['reason'], 'network_unavailable')
     def test_cache_and_budget_do_not_replace_rich_material_or_cache_forever(self):
         clock=[1000000];fetch=Mock(return_value={'text':'A meaningful source paragraph. '*40,'url':'https://example.com/a'})
         items=[{'id':str(i),'url':f'https://example.com/{i}','text':'short excerpt'} for i in range(20)]
@@ -309,7 +367,7 @@ class ArticleTests(unittest.TestCase):
         response.read.return_value = compressed
         connection = Mock(); connection.getresponse.return_value = response
         with patch('tide.sources.article_text.socket.getaddrinfo', return_value=[(None, None, None, None, ('93.184.216.34', 443))]), \
-             patch('tide.sources.article_text.PinnedHTTPS', return_value=connection):
+             patch('tide.sources.article_text.getproxies', return_value={}), patch('tide.sources.article_text.PinnedHTTPS', return_value=connection):
             page = read_page('https://example.com/post')
         self.assertEqual(page['evidenceType'], 'page-excerpt')
         self.assertIn('adaptive batching cuts tail latency', page['text'])

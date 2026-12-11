@@ -111,12 +111,32 @@ class LanguageStore:
                 not stable or winner == stable or len(window) >= 4 and all(v['language'] == winner for v in window[-4:])
             ):
                 stable = winner
-            state = {'language': stable, 'confidence': round(confidence, 3), 'votes': history, 'updatedAt': time.time()}
+            state = {**state, 'language': stable, 'confidence': round(confidence, 3), 'votes': history, 'updatedAt': time.time()}
             all_state[key] = state
             # Keep a bounded number of scope summaries.
             all_state = dict(sorted(all_state.items(), key=lambda pair: pair[1].get('updatedAt', 0))[-64:])
             write_json(self.path, all_state)
             return state
+
+    def _conversation_key(self, raw, cfg):
+        project = Path(raw.get('project') or cfg['defaults'].get('project') or '.').expanduser().resolve()
+        agent = raw.get('agent') or (raw.get('execution') or {}).get('agent') or cfg['provider']
+        return hashlib.sha256(json.dumps([str(project), agent]).encode()).hexdigest()[:24]
+
+    def remember_conversation(self, raw, cfg, language):
+        key = scope_key(raw, cfg)
+        context = self._conversation_key(raw, cfg)
+        if self.state(raw, cfg).get('conversations', {}).get(context) == language:
+            return
+        with file_lock(self.directory, '.language.lock'):
+            all_state = read_json(self.path, {})
+            state = all_state.setdefault(key, {})
+            hints = state.setdefault('conversations', {})
+            hints.pop(context, None)
+            hints[context] = language
+            state['conversations'] = dict(list(hints.items())[-64:])
+            state['updatedAt'] = time.time()
+            write_json(self.path, dict(sorted(all_state.items(), key=lambda item: item[1].get('updatedAt', 0))[-64:]))
 
     def resolve(self, raw, cfg, observe=True):
         if raw.get('language') is not None and raw['language'] not in LANGUAGES:
@@ -143,4 +163,7 @@ class LanguageStore:
             return {'language': state['language'], 'source': 'messages', 'preference': 'auto', 'confidence': state.get('confidence')}
         if host_language:
             return {'language': host_language, 'source': 'conversation', 'preference': 'auto'}
+        remembered = state.get('conversations', {}).get(self._conversation_key(raw, cfg))
+        if remembered in ('zh-CN', 'en'):
+            return {'language': remembered, 'source': 'saved_conversation', 'preference': 'auto'}
         return {'language': locale_language(raw.get('locale')), 'source': 'locale', 'preference': 'auto'}

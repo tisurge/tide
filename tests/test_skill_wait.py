@@ -128,7 +128,7 @@ class WaitTests(unittest.TestCase):
         self.assertEqual(launch.call_count,1)
         self.assertEqual(len(self.app.feed.state()['exposures']),5)
 
-    def test_stopped_below_threshold_preserves_cards(self):
+    def test_stopped_below_explicit_minimum_preserves_cards(self):
         def stop(_):
             self.seed(4)
             state = self.app.feed.state()
@@ -137,7 +137,7 @@ class WaitTests(unittest.TestCase):
             self.app.feed.save(state)
         with patch.object(self.app.feed, 'launch', return_value=SimpleNamespace(pid=os.getpid())), \
              patch('time.sleep', side_effect=stop):
-            result = self.app.recommend_wait(self.raw)
+            result = self.app.recommend_wait(self.raw, min_ready=5)
         self.assertEqual(result['cards'], [])
         self.assertEqual(result['waitAvailable'], 4)
         self.assertIn('4/5', display_result(result)['display'])
@@ -251,6 +251,14 @@ class WaitTests(unittest.TestCase):
         result = self.app.recommend_wait(self.raw, 'timeout')
         self.assertEqual(len(result['cards']), 1)
 
+    def test_wait_timeout_delivers_partial_batch_once(self):
+        with patch.object(self.app.feed, 'launch', return_value=SimpleNamespace(pid=os.getpid())):
+            result = self.app.recommend_wait(self.raw, 'partial', timeout=.1, progress=lambda _: self.seed(2))
+        self.assertEqual(len(result['cards']), 2)
+        self.assertTrue(result['waitedForStock'])
+        self.assertEqual(self.app.recommend_wait(self.raw, 'partial')['cards'], result['cards'])
+        self.assertEqual(len(self.app.feed.state()['exposures']), 2)
+
     def test_terminal_failure_stops_without_sleep(self):
         with patch.object(self.app.feed, 'launch', side_effect=OSError('fixture failure')), \
              patch('time.sleep', side_effect=AssertionError('sleep')):
@@ -315,11 +323,11 @@ class WaitTests(unittest.TestCase):
         self.assertEqual(second_batch['remaining'], 0)
         first_display = display_result(first_batch)['display']
         second_display = display_result(second_batch)['display']
-        self.assertIn('Background refresh is preparing more recommendations (5 unread in reserve, target 100).', first_display)
-        self.assertIn('Background refresh is preparing more recommendations (0 unread in reserve, target 100).', second_display)
+        self.assertIn('Background refresh is queued (5 unread in reserve, target 100).', first_display)
+        self.assertIn('Background refresh is queued (0 unread in reserve, target 100).', second_display)
         self.assertTrue(first_display.endswith('Invoke Tide again for another batch.'))
         zh_display = display_result({**first_batch, 'language': 'zh-CN'})['display']
-        self.assertIn('后台正在继续补充新推荐（当前待读余量 5 条，目标 100 条）。', zh_display)
+        self.assertIn('后台刷新已排队（当前待读余量 5 条，目标 100 条）。', zh_display)
         self.assertTrue(zh_display.endswith('想换一批，再调用 Tide。'))
 
     def test_warmup_skips_when_provider_unavailable_or_already_stocked(self):
@@ -376,7 +384,7 @@ class WaitTests(unittest.TestCase):
         self.assertIn('后台正在结合近期新会话刷新推荐（当前待读余量 100 条）。', zh_refresh)
         zh_todo = display_result({'language': 'zh-CN', 'requestId': 'r3', 'cards': cards,
                                   'refill': {'status': 'stocked'}, 'todoRefresh': {'status': 'queued'}})['display']
-        self.assertIn('后台正在同步最新待办事项。', zh_todo)
+        self.assertIn('待办同步已排队。', zh_todo)
         idle = display_result({'language': 'zh-CN', 'requestId': 'r4', 'cards': cards,
                                'remaining': 40, 'refill': {'status': 'stocked', 'target': 100}})['display']
         self.assertNotIn('后台正在', idle)

@@ -1045,5 +1045,9 @@
   "技术信息": "Technical info",
   "值得了解的内容（含公开 Agent Skill）": "Things to learn (including public Agent Skills)",
   "感兴趣的方向（每行一个，留空则结合会话与公开科技发现）": "Topics (one per line; leave blank to blend sessions & public tech discovery)",
+  "公开文章的域名解析到了虚拟代理地址。请配置本机 HTTP 代理后重试。": "Public article DNS uses virtual proxy addresses, but no supported local HTTP proxy is configured. Configure the system HTTPS proxy and retry.",
+  "无法通过已配置的代理读取公开文章。请检查代理设置后重试。": "The configured proxy could not fetch public articles. Check the proxy settings and retry.",
+  "正文抓取暂不支持此代理配置。请为 HTTPS 目标配置 HTTP CONNECT 代理。": "This proxy configuration is unsupported for public articles. Configure an HTTP CONNECT proxy for HTTPS destinations.",
+  "无法连接公开文章所在的网站。请检查网络连接后重试。": "Could not reach public article servers. Check the network connection and retry.",
   "已达本次预算上限": "Run budget reached"
 }

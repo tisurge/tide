@@ -42,8 +42,39 @@ class ContinuationTests(unittest.TestCase):
         self.assertEqual(next(iter(state['jobs'].values()))['continuationCount'],1)
         self.assertIsNone(self.resume());self.assertEqual(len(self.launched),2)
 
+    def test_productive_empty_sample_schedules_one_successor_after_cooldown(self):
+        self.finish()
+        state = self.store.state()
+        job = next(iter(state['jobs'].values()))
+        job['stopReason'] = 'sample_empty'
+        self.store.save(state)
+        successor = self.resume()
+        self.assertEqual(successor['notBefore'], job['retryAt'])
+        self.assertEqual(successor['continuationCount'], 1)
+        self.assertIsNone(self.resume())
+        self.assertEqual(len(self.launched), 2)
+
+    def test_cancelled_cooldown_never_calls_generator(self):
+        from unittest.mock import MagicMock
+        self.store.job_update(self.job['id'], notBefore=time.time() + 60)
+        heartbeat = MagicMock()
+        stopped = heartbeat.__enter__.return_value
+        stopped.wait.return_value = True
+        with patch('tide.feed.refill_worker.WorkerHeartbeat', return_value=heartbeat):
+            self.store.run_job(self.job['id'], generator=lambda *args: self.fail('called during cooldown'))
+        self.assertGreater(stopped.wait.call_args.args[0], 0)
+
+    def test_newly_queued_retry_reports_previous_failure(self):
+        from tide.app.skill_display import display_result
+        self.store.job_update(self.job['id'], status='failed', error='Sign in to resume.', retryAt=0)
+        job = self.store.refill(self.request, launch=self.launch)
+        self.assertNotEqual(job['id'], self.job['id'])
+        rendered = display_result({'language': 'en', 'refill': job})['display']
+        self.assertIn('queued', rendered)
+        self.assertIn('Sign in to resume.', rendered)
+
     def test_empty_error_cancelled_and_exhausted_chain_do_not_spin(self):
-        for change in ({'stopReason':'sample_empty'},{'stopReason':'generation_error'},
+        for change in ({'stopReason':'sample_empty','generated':0},{'stopReason':'generation_error'},
                        {'status':'cancelled'},{'generated':0},{'continuationCount':MAX_CONTINUATIONS}):
             self.finish()
             state=self.store.state();next(iter(state['jobs'].values())).update(change);self.store.save(state)

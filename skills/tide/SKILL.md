@@ -18,6 +18,8 @@ python3 <skill-dir>/scripts/tide.py doctor --agent <host-agent> --runtime-only
 python3 <skill-dir>/scripts/tide.py warmup --agent <host-agent> --localized-status
 ```
 
+For warmup and manual refill, pass the same `--conversation-language` hint as for delivery when the current chat contains user prose.
+
 The marketplace launcher automatically prepares the shared runtime. This is part of installing Tide, not a second user setup step. It registers only the supplied marketplace Skill; do not install additional client Skills. Follow the host's actual permission controls if the command is blocked; report a real failure instead of claiming success.
 
 On Trae desktop (`--agent trae`), also pass `--keep-alive` to `warmup` and run it in a background-capable command with a short initial wait. Poll **only** that running `warmup` command (never spawn separate `status` or `jobs` commands, and never run `sleep`). Report factual `TIDE_WAIT` progress (`X/10 ready`) about once a minute; as soon as `TIDE_WARMED` or the JSON summary arrives, complete your installation reply immediately while leaving that command running so background replenishment can reach 100. Codex and TraeX CLI do not need `--keep-alive`.

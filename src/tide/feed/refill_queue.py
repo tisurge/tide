@@ -39,7 +39,7 @@ class RefillQueue:
             and old.get('request', {}).get('currentContext') == request.get('currentContext')
         )
 
-    def prepare_enqueue(self, state, scope, request, now, count, *, channel='skill', persist=True):
+    def prepare_enqueue(self, state, scope, request, now, count, *, channel='skill', persist=True, continuation=False):
         """Prepare (and optionally persist) a refill job claim inside state_lock without spawning."""
         if channel not in ('skill', 'web'):
             raise ValueError('Invalid delivery channel.')
@@ -65,7 +65,7 @@ class RefillQueue:
                 old.pop('pendingChannel', None)
             return self.public(old), None
         old_channels = set((old.get('channels') or [old.get('channel', 'skill')]) if old else ())
-        if self.in_cooldown(old, request, now, channel):
+        if not continuation and self.in_cooldown(old, request, now, channel):
             return self.public(old), None
         target = max(request.get('count', 5), SettingsStore(self.store.settings_directory).get()['generation']['stockTarget'])
         refresh_only = count >= target and request.get('history', 'project') != 'off'
@@ -81,6 +81,8 @@ class RefillQueue:
             'channel': channel, 'channels': [channel],
             'request': request, 'scope': scope, 'pid': None, 'refreshOnly': refresh_only,
         }
+        if old and old.get('status') == 'failed' and old.get('error'):
+            job['previousError'] = old['error']
         old_id = old.get('id') if isinstance(old, dict) else None
         old_was_in_history = bool(
             old_id and any(isinstance(r, dict) and r.get('id') == old_id for r in state.get('jobHistory', []))

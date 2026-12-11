@@ -47,6 +47,15 @@ class FirstLanguageTests(unittest.TestCase):
         with patch('tide.sessions.session_store.ROOTS', {'Codex':self.sessions}):
             self.assertEqual(self.app.delivery_request({**self.raw,'locale':'zh-CN'})['language'], 'en')
 
+    def test_background_request_remembers_chat_language_for_same_host_and_project(self):
+        raw = {**self.raw, 'history': 'off', 'agent': 'codex', 'locale': 'en-US'}
+        self.app.delivery_request({**raw, 'conversationLanguage': 'zh-CN'})
+        self.app.delivery_request({**raw, 'language': 'en'})
+        reopened = Application(self.app.directory)
+        self.assertEqual(reopened.delivery_request(raw)['language'], 'zh-CN')
+        self.assertEqual(reopened.delivery_request({**raw, 'agent': 'traex'})['language'], 'en')
+        self.assertEqual(reopened.delivery_request({**raw, 'project': str(self.root/'other')})['language'], 'en')
+
     def test_scope_exclusions_are_respected(self):
         self.history()
         requests = [{**self.raw,'sources':['TraeX']}, {**self.raw,'history':'off'},

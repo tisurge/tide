@@ -48,6 +48,12 @@ def run_job(store, job_id, generator=None):
     cont_claim = None
     cont_handled = False
     try:
+        delay = job.get('notBefore', 0) - time.time()
+        if delay > 0:
+            if not store.job_update(job_id, stage='cooldown') or stop.wait(delay):
+                return
+            if not store.job_update(job_id, stage='preparing'):
+                return
         from tide.recommendation.generation.material_pool import MaterialPool
         from tide.recommendation.generation.skill_generation import generate_shards, generate_wave, prepare_batches
         if generator is None:

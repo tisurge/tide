@@ -6,6 +6,14 @@ def _background_notice(result, english):
     todo_job = result.get('todoRefresh') or {}
     refill_active = refill_job.get('status') in ('queued', 'running')
     todo_active = todo_job.get('status') in ('queued', 'running')
+    if refill_active and refill_job.get('stage') == 'cooldown':
+        return ('Background refresh is waiting to retry.' if english else '后台刷新正在等待下一次重试。')
+    if refill_job.get('status') == 'queued':
+        remaining, target = result.get('remaining'), refill_job.get('target')
+        if isinstance(remaining, int) and isinstance(target, int):
+            return (f'Background refresh is queued ({remaining} unread in reserve, target {target}).' if english
+                    else f'后台刷新已排队（当前待读余量 {remaining} 条，目标 {target} 条）。')
+        return 'Background refresh is queued.' if english else '后台刷新已排队。'
     if refill_active:
         remaining = result.get('remaining')
         target = refill_job.get('target')
@@ -46,6 +54,8 @@ def _background_notice(result, english):
         if isinstance(remaining, int):
             return f'后台正在继续补充新推荐（当前待读余量 {remaining} 条）。'
         return '后台正在继续补充新推荐。'
+    if todo_job.get('status') == 'queued':
+        return 'Task refresh is queued.' if english else '待办同步已排队。'
     if todo_active:
         return 'Background refresh is updating open tasks.' if english else '后台正在同步最新待办事项。'
     return None
@@ -58,6 +68,11 @@ def warmup_summary(result, localized=False):
     ready_target = result.get('readyTarget', 10)
     stock_target = result.get('stockTarget', 100)
     bg = bool(result.get('backgroundRunning'))
+    refill = result.get('refill') or {}
+    if status in ('ready', 'warming', 'timeout') and (refill.get('status') == 'queued' or refill.get('stage') == 'cooldown'):
+        notice = _background_notice(result, english)
+        return (f'{available}/{ready_target} initial recommendations ready. {notice}'
+                if english else f'首批推荐已就绪 {available}/{ready_target} 条。{notice}')
     if status == 'ready':
         if bg:
             return (f'Initial recommendations ready ({available} prepared now). Background refresh is continuing toward {stock_target} recommendations.'
@@ -137,16 +152,17 @@ def display_result(result):
         refill = result.get('refill', {})
         status = refill.get('status', 'idle')
         if result.get('waitStatus') == 'timeout':
-            active = any(result.get(key, {}).get('status') in ('queued','running') for key in ('refill','todoRefresh'))
-            sections.append(('Timed out waiting for the first cards. Background preparation is still running.' if active else
-                             'Timed out waiting for the first cards. No preparation job is currently running.') if english else
-                            ('等待首批卡片已超时，后台仍在准备。' if active else '等待首批卡片已超时，当前没有正在运行的准备任务。'))
+            notice = _background_notice(result, english)
+            sections.append(('Timed out waiting for the first cards.' if english else '等待首批卡片已超时。')
+                            + (' ' + notice if notice else ''))
         elif result.get('waitStatus') == 'finished' and result.get('waitThreshold'):
             target, available = result['waitThreshold'], result['waitAvailable']
             sections.append(f'Preparation stopped with {available}/{target} cards ready; the cold-start threshold was not reached.' if english else f'本次准备已停止，可用卡片 {available}/{target} 张，尚未达到冷启动展示门槛。')
         elif result.get('reused'):
             sections.append('这次交付没有可展示的有效卡片。')
-        elif status in ('queued', 'running'):
+        elif status == 'queued' or refill.get('stage') == 'cooldown':
+            sections.append(_background_notice(result, english))
+        elif status == 'running':
             sections.append('当前没有未展示的有效卡片，后台正在准备；本次先不等待。')
         elif status == 'disabled':
             sections.append('当前没有未展示的有效卡片，本次未启动后台准备。')
@@ -161,6 +177,10 @@ def display_result(result):
     # back into the host. Full diagnostics stay available through status.
     for key, label in (('refill', '后台准备'), ('todoRefresh', '待办更新')):
         job = result.get(key, {})
+        if job.get('status') == 'queued' and job.get('previousError'):
+            from tide.app.localization import text
+            previous = text(job['previousError'], lang)
+            sections.append(f'Previous refresh failed: {previous}' if english else f'上次刷新失败：{previous}')
         if job.get('status') in ('failed', 'partial'):
             from tide.app.localization import text
             message = job.get('error') or next(iter(job.get('analysisErrors') or []), None)

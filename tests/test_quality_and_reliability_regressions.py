@@ -31,6 +31,14 @@ from tide.web import server as web_server
 class QualityAndReliabilityRegressionTests(unittest.TestCase):
     # --- Wave 1: Core, Web, Todos, Channel Parity ---
 
+    def test_linux_detached_zombie_is_finished_even_before_pid_one_reaps_it(self):
+        from unittest.mock import mock_open
+        with patch.object(sys, 'platform', 'linux'), patch.object(os, 'name', 'posix'), patch.object(
+                os, 'waitpid', create=True, side_effect=ChildProcessError), patch(
+                'builtins.open', mock_open(read_data=b'123 (name with ) inside) Z 1 2')), patch.object(os, 'kill') as signal:
+            self.assertFalse(processes.alive(123))
+            signal.assert_not_called()
+
     def test_alive_reaps_direct_child_zombie_process(self):
         proc = subprocess.Popen([sys.executable, '-c', 'pass'])
         try:

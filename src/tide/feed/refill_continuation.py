@@ -3,7 +3,7 @@ import time
 
 from tide.core.feed_policy import MAX_CONTINUATIONS
 from tide.core.ledger import state_lock
-from tide.core.settings import DEFAULT_STOCK_TARGET
+from tide.core.settings import DEFAULT_STOCK_TARGET, SettingsStore
 
 
 def prepare_continue_in_state(store, state, job_id, scope, request, automatic=True):
@@ -12,8 +12,13 @@ def prepare_continue_in_state(store, state, job_id, scope, request, automatic=Tr
     if old.get('id') != job_id or old.get('status') not in ('completed', 'partial', 'failed'):
         return None, None
     pending = old.get('pendingRequest')
+    empty_sample = old.get('stopReason') == 'sample_empty'
+    renewable = empty_sample and (
+        request.get('history') != 'off' or
+        (request.get('external') != 'off' and SettingsStore(store.settings_directory).get()['external'])
+    )
     productive_wave = (
-        old.get('stopReason') == 'wave_limit' and old.get('generated', 0) > 0
+        (old.get('stopReason') == 'wave_limit' or renewable) and old.get('generated', 0) > 0
         and old['status'] != 'failed' and not old.get('refreshOnly')
     )
     can_continue = (
@@ -41,18 +46,19 @@ def prepare_continue_in_state(store, state, job_id, scope, request, automatic=Tr
     channel, count = min(channel_counts, key=lambda pair: pair[1])
     if not pending and count >= target:
         return None, None
-    old['retryAt'] = 0
-    old['continuationCount'] = 0 if pending else old.get('continuationCount', 0) + 1
-    result, claim = store.queue.prepare_enqueue(state, scope, request, now, count, channel=channel, persist=False)
+    retry_at = old.get('retryAt', 0) if not pending and old.get('stopReason') == 'sample_empty' else 0
+    result, claim = store.queue.prepare_enqueue(state, scope, request, now, count, channel=channel, persist=False, continuation=True)
     if result.get('id') and result['id'] != job_id:
         current = state['jobs'][store.job_key(scope, request)]
         hungry_channels = [ch for ch, c in channel_counts if c < target]
         merged_channels = list(dict.fromkeys([channel, *hungry_channels, *([primary_channel] if pending else [])]))
         current.update(
-            continuationCount=old['continuationCount'],
+            continuationCount=0 if pending else old.get('continuationCount', 0) + 1,
             predecessorId=job_id,
             channels=merged_channels,
         )
+        if retry_at > now:
+            current['notBefore'] = retry_at
         for row in state.get('jobHistory', []):
             if row.get('id') == job_id:
                 row.update(continuationId=result['id'], continuationStatus=result['status'])

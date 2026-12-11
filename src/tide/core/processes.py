@@ -1,5 +1,6 @@
 """Read-only process liveness without sending termination signals on Windows."""
 import os
+import sys
 
 
 def alive(pid):
@@ -13,6 +14,14 @@ def alive(pid):
                 return False
         except (ChildProcessError, OSError):
             pass
+        if sys.platform.startswith('linux'):
+            # A container's PID 1 may leave detached children in the process table after exit.
+            try:
+                with open(f'/proc/{pid}/stat', 'rb') as stat:
+                    if stat.read().rpartition(b') ')[2].startswith(b'Z '):
+                        return False
+            except OSError:
+                pass
         try: os.kill(pid, 0); return True
         except ProcessLookupError: return False
         except PermissionError: return True
